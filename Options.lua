@@ -80,7 +80,7 @@ function ns.CreateOptions()
     ammo.Tone("ammoLowTone", "Low ammo sound", "Plays once when you reach the low amount.")
     ammo.Header("Critical alarm")
     ammo.Slider("ammoCritical", "Alarm at", "Loud alarm when you have this much ammo or less. Set it below the low amount.", 0, 1000, 10)
-    ammo.Slider("ammoRepeat", "Repeat every (seconds)", "How often the critical alarm repeats. 0 plays it once.", 0, 120, 5)
+    ammo.Slider("ammoRepeat", "Repeat every (seconds)", "How often the critical alarm repeats. 0 plays it once. Paused while dead or on a flight path.", 0, 120, 5)
     ammo.Tone("ammoCriticalTone", "Critical ammo sound", "Plays when you reach the critical amount.")
 
     local aspects = createSubpage("Aspects")

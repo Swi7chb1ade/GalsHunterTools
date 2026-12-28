@@ -63,7 +63,8 @@ end
 local function repeatCriticalAlarm()
     local interval = ns.db.ammoRepeat
     if not ready or not ns.db.ammoEnabled or interval <= 0 or currentLevel ~= CRITICAL then return end
-    if UnitIsDeadOrGhost("player") or GetTime() - lastCriticalAlarm < interval then return end
+    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then return end
+    if GetTime() - lastCriticalAlarm < interval then return end
     local count = getAmmoCount()
     if count then alarmCritical(count) end
 end

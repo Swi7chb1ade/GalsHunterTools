@@ -24,6 +24,18 @@ jobs:
 
           version=$(sed -n 's/^## Version: *//p' GalsHunterTools.toc | tr -d '\r')
           test -n "$version"
+
+          # Players only see the TOC version, so every release needs a new one.
+          if [ -n "$(git tag --list "v${version}-build.*")" ]; then
+            echo "::error::Version ${version} is already released. Raise ## Version in GalsHunterTools.toc first."
+            exit 1
+          fi
+
+          # Stop if a Lua file has a syntax error. The game runs Lua 5.1.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+          luac5.1 -p ./*.lua
+
           # One top-level folder, named as the game requires. .gitattributes leaves out repo-only files.
           git archive --format=zip --prefix=GalsHunterTools/ -o ../GalsHunterTools.zip HEAD
 

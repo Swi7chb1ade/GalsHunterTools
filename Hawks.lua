@@ -152,8 +152,13 @@ function ns.HawkCommand(argument)
         debugMode = not debugMode
         ns.Print("hawk debug " .. (debugMode and "on" or "off"))
     elseif command == "id" then
-        ns.db.hawkSpellId = tonumber(value)
-        ns.Print("hawk matching " .. (ns.db.hawkSpellId and ("spell ID " .. ns.db.hawkSpellId) or ("name '" .. hawkSpellName .. "'")))
+        local spellId = tonumber(value)
+        if value and not spellId then
+            ns.Print("'" .. value .. "' isn't a spell ID, so nothing changed.")
+            return
+        end
+        ns.db.hawkSpellId = spellId
+        ns.Print("hawk matching " .. (ns.db.hawkSpellId and ("spell ID " .. ns.db.hawkSpellId .. " (this rank only)") or ("name '" .. hawkSpellName .. "'")))
         rescanButtons()
     elseif command == "test" then
         onHawkSummoned()

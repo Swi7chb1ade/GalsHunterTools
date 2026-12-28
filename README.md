@@ -117,7 +117,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 | `/ght status` | Print aspect, ammo and pet status (useful for bug reports) |
 | `/ght hawk test` | Simulate a summoned hawk |
 | `/ght hawk debug` | Print the spell ID of each spell you cast |
-| `/ght hawk id <spellID>` | Track a specific spell ID; leave the ID out to go back to matching by name |
+| `/ght hawk id <spellID>` | Track a specific spell ID (one rank only); leave the ID out to go back to matching by name |
 | `/ght help` | List the commands |
 
 ---

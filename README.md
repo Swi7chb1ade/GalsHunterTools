@@ -93,7 +93,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 | Low ammo warning | 400 |
 | Critical ammo alarm | 100, repeating every 30 seconds |
 | No-aspect warning | Repeats every 10 seconds, in and out of combat |
-| Auto-cancel Cheetah / Pack | 15 Plainsrunning stacks |
+| Auto-cancel Cheetah / Pack | 15 Plainsrunning stacks (set 17 or 18 if you have 1 or 2 points in Pathfinding) |
 
 </details>
 
@@ -126,8 +126,8 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 
 - **English client only.** Spells are matched by their English names.
 - **Auto-cancel only works out of combat.** If the game refuses it, you get a reminder to cancel the aspect yourself.
-- **Hidden buffs.** The game can hide your buffs from addons in some fights. The addon then relies on your last known aspect and your own casts, so it can miss an aspect dropping.
-- **Hawk count is timed.** Addons can't read the combat log in WoW Forever, so hawks are counted from your casts and their 18-second duration.
+- **Hidden buffs.** The game hides your buffs from addons while you're in combat. The addon then relies on your last known aspect and your own casts, so it can't tell if you cancel an aspect mid-fight.
+- **Hawk count is timed.** Addons can't read the combat log in WoW Forever, so hawks are counted from your casts and their 18-second duration. A hawk you dismiss early by right-clicking its icon stays in the count until its time is up.
 - **Pop-out spell menus.** The hawk count shows only when Summon Hawk sits directly on an action button.
 
 ---

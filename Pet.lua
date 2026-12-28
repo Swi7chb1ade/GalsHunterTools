@@ -6,6 +6,7 @@ local GROWL, COWER = "Growl", "Cower" -- enUS client names
 local petSlots = NUM_PET_ACTION_SLOTS or 10
 
 local forceGrowl = "/petautocastoff " .. COWER .. "\n/petautocaston " .. GROWL
+local forceCower = "/petautocaston " .. COWER -- only for pets without Growl
 -- Flipping both swaps them, and stays correct on repeated clicks in combat,
 -- where the button's macro can't be rewritten.
 local swapBoth = "/petautocasttoggle " .. GROWL .. "\n/petautocasttoggle " .. COWER
@@ -53,8 +54,20 @@ local function getState()
     return name, { [GROWL] = growlIcon, [COWER] = cowerIcon }, growlOn ~= nil, cowerOn ~= nil
 end
 
+local function getLeftClickMacro(stateName, hasGrowl, hasCower)
+    if hasGrowl and hasCower then
+        -- With both or neither on there is nothing to swap, so the click picks Growl.
+        return (stateName == "growl" or stateName == "cower") and swapBoth or forceGrowl
+    end
+    -- A pet with only one of them keeps it on.
+    if hasGrowl then return forceGrowl end
+    if hasCower then return forceCower end
+    -- No pet yet. One called in combat most likely has one of the two on, so be ready to swap.
+    return swapBoth
+end
+
 local function updateDisplay()
-    local stateName, icons = getState()
+    local stateName, icons, hasGrowl, hasCower = getState()
     local state = states[stateName]
     button.icon:SetTexture(icons[state.icon] or fallbackIcons[state.icon])
     button.icon:SetDesaturated(stateName == "none")
@@ -62,9 +75,7 @@ local function updateDisplay()
     button.label:SetTextColor(unpack(state.color))
     button.border:SetColorTexture(unpack(state.color))
     if not InCombatLockdown() then
-        -- With both or neither on there is nothing to swap, so the click picks Growl.
-        local canSwap = stateName == "growl" or stateName == "cower"
-        button:SetAttribute("macrotext1", canSwap and swapBoth or forceGrowl)
+        button:SetAttribute("macrotext1", getLeftClickMacro(stateName, hasGrowl, hasCower))
     end
 end
 

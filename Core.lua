@@ -133,7 +133,7 @@ local severities = {
 local function createAlertFrame()
     local anchor = ns.CreateAnchor("alert", "Warnings", 420, 50, 0, 220)
     alertFrame = CreateFrame("Frame", nil, UIParent)
-    alertFrame:SetFrameStrata("HIGH")
+    alertFrame:SetFrameStrata("DIALOG") -- the options window is HIGH and would cover "Test warnings"
     alertFrame:SetAllPoints(anchor)
     alertFrame:Hide()
     alertFrame.text = alertFrame:CreateFontString(nil, "OVERLAY")

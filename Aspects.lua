@@ -21,6 +21,7 @@ local maxCancelAttempts = 3
 local currentAspect, currentAspectIndex
 local plainsrunningStacks = 0
 local buffsReadable = false
+local aspectKnown = false -- true once buffs have been read or you've cast an aspect
 
 local missingSince, lastMissingAlarm
 local cancelAttempts, lastCancelAttempt = 0, 0
@@ -48,6 +49,7 @@ local function readBuffs()
         index = index + 1
     end
     currentAspect, currentAspectIndex, plainsrunningStacks = aspect, aspectIndex, stacks
+    aspectKnown = true
     return true
 end
 
@@ -87,7 +89,8 @@ end
 -- "No aspect" warning
 ---------------------------------------------------------------------------
 local function shouldWarnMissing()
-    if not ns.db.aspectEnabled or currentAspect then return false end
+    -- After a /reload in combat buffs can't be read yet, so an aspect may well be on.
+    if not ns.db.aspectEnabled or not aspectKnown or currentAspect then return false end
     if ns.db.aspectCombatOnly and not InCombatLockdown() then return false end
     if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or IsMounted() then return false end
     return knowsAnyAspect()
@@ -142,6 +145,7 @@ local function start()
             local name = C_Spell.GetSpellName(spellId)
             if isAspect[name] then
                 currentAspect, currentAspectIndex = name, nil
+                aspectKnown = true
                 checkMissing()
             end
         elseif event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
@@ -163,7 +167,7 @@ end
 
 function ns.PrintAspectStatus()
     ns.Print(("aspect: %s, Plainsrunning x%d, buffs %s, auto-cancel %s"):format(
-        currentAspect or "none", plainsrunningStacks,
+        currentAspect or (aspectKnown and "none" or "unknown"), plainsrunningStacks,
         buffsReadable and "readable" or "hidden (using last known)",
         cancelBlocked and "refused by the game" or "available"))
 end

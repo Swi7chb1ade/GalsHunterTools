@@ -68,7 +68,8 @@ end
 local function tryCancelTravelAspect()
     if currentAspect then autoCancelled = false end
     if not travelAspects[currentAspect] then
-        if cancelAttempts > 0 and not currentAspect then
+        -- Dying also removes the aspect, but that isn't the addon's doing.
+        if cancelAttempts > 0 and not currentAspect and not UnitIsDeadOrGhost("player") then
             autoCancelled = true
             if ns.db.aspectEnabled and not ns.db.aspectCombatOnly then
                 ns.Alert("soft", "Cheetah / Pack cancelled: turn another aspect on")

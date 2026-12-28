@@ -3,6 +3,7 @@
 local _, ns = ...
 
 local hawkSpellName = "Summon Hawk" -- enUS client name; or pin an ID with /ght hawk id <spellID>
+local dismissPetName = "Dismiss Pet" -- also dismisses your hawks
 local hawkDuration = 18             -- seconds each hawk lasts
 local maxHawks = 2                  -- max hawks active at once
 
@@ -106,6 +107,11 @@ local function onHawkSummoned()
     C_Timer.After(hawkDuration + 0.1, refreshDisplay)
 end
 
+local function clearHawks()
+    wipe(activeHawks)
+    refreshDisplay()
+end
+
 local function start()
     createOverlays()
     rescanButtons()
@@ -126,10 +132,13 @@ local function start()
             if debugMode and spellId and not ns.IsSecret(spellId) then
                 ns.Print(("cast: %s (%d)"):format(C_Spell.GetSpellName(spellId) or "?", spellId))
             end
-            if isHawkSpell(spellId) then onHawkSummoned() end
+            if isHawkSpell(spellId) then
+                onHawkSummoned()
+            elseif spellId and not ns.IsSecret(spellId) and C_Spell.GetSpellName(spellId) == dismissPetName then
+                clearHawks()
+            end
         elseif event == "PLAYER_DEAD" then
-            wipe(activeHawks)
-            refreshDisplay()
+            clearHawks()
         else
             -- Defer so Blizzard's own button updates run first
             C_Timer.After(0, rescanButtons)

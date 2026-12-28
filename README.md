@@ -27,7 +27,7 @@ Every feature has its own on/off toggle.
 | 🦅 | **Hawk counter** | Shows how many Summon Hawk hawks are active, right on the action button. |
 | 🎯 | **Ammo counter** | Shows your remaining ammo, with a soft warning when it's low and a loud, repeating alarm when it's critical. |
 | ⚠️ | **No-aspect warning** | Flashes a large warning until you turn an aspect on. |
-| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default). |
+| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default), and reminds you to turn another one on. |
 | 🚨 | **Travel aspect alert** | Warns you if Cheetah or Pack is still on as you enter combat. |
 | 🐻 | **Growl / Cower button** | Shows which one your pet has on autocast and swaps them with one click, even in combat. |
 

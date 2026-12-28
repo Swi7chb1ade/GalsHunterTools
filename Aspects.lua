@@ -26,6 +26,7 @@ local aspectKnown = false -- true once buffs have been read or you've cast an as
 local missingSince, lastMissingAlarm
 local cancelAttempts, lastCancelAttempt = 0, 0
 local cancelBlocked, cancelNoticeShown = false, false
+local autoCancelled = false -- the addon dropped Cheetah/Pack; holds the loud warning until a new aspect or a fight
 
 ---------------------------------------------------------------------------
 -- Reading buffs
@@ -65,7 +66,14 @@ end
 -- Cheetah/Pack auto-cancel
 ---------------------------------------------------------------------------
 local function tryCancelTravelAspect()
+    if currentAspect then autoCancelled = false end
     if not travelAspects[currentAspect] then
+        if cancelAttempts > 0 and not currentAspect then
+            autoCancelled = true
+            if ns.db.aspectEnabled and not ns.db.aspectCombatOnly then
+                ns.Alert("soft", "Cheetah / Pack cancelled: turn another aspect on")
+            end
+        end
         cancelAttempts, cancelNoticeShown = 0, false
         return
     end
@@ -93,6 +101,7 @@ local function shouldWarnMissing()
     if not ns.db.aspectEnabled or not aspectKnown or currentAspect then return false end
     if ns.db.aspectCombatOnly and not InCombatLockdown() then return false end
     if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or IsMounted() then return false end
+    if autoCancelled then return false end
     return knowsAnyAspect()
 end
 
@@ -120,6 +129,7 @@ end
 -- Events
 ---------------------------------------------------------------------------
 local function onEnterCombat()
+    autoCancelled = false
     update()
     if ns.db.travelCombatWarn and travelAspects[currentAspect] then
         ns.Alert("loud", currentAspect:upper() .. " IS STILL ON!", ns.db.travelTone)

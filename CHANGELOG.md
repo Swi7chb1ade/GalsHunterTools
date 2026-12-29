@@ -22,7 +22,7 @@ A clean-up release after a full review of the code.
 - New ammo warnings wait until you've landed or revived, the same as repeats already did.
 - The Growl / Cower button acts when you release the mouse button, whatever your "cast on key down" setting.
 - The README and options explain when the no-aspect warning stays quiet, and what to do with a pet you call mid-fight.
-- Releases can only be made from `main`, one at a time.
+- Releases can only be made from `main`.
 
 ## 2.1.2
 

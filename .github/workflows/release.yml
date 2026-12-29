@@ -8,11 +8,6 @@ on:
 permissions:
   contents: write
 
-# One release at a time, so two quick clicks can't publish the same version twice.
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -38,10 +33,14 @@ jobs:
           test -n "$version"
 
           # Players only see the TOC version, so every release needs a new one.
-          if [ -n "$(git tag --list "v${version}-build.*")" ]; then
-            echo "::error::Version ${version} is already released. Raise ## Version in GalsHunterTools.toc first."
-            exit 1
-          fi
+          stop_if_released() {
+            tags=$(git ls-remote --tags origin "v${version}-build.*")
+            if [ -n "$tags" ]; then
+              echo "::error::Version ${version} is already released. Raise ## Version in GalsHunterTools.toc first."
+              exit 1
+            fi
+          }
+          stop_if_released
 
           # Stop if a Lua file has a syntax error. The game runs Lua 5.1.
           sudo apt-get update -qq
@@ -58,6 +57,7 @@ jobs:
             notes=$(git log --format='- %s' ${previous:+"$previous..HEAD"})
           fi
 
+          stop_if_released # again, in case another run published it in the meantime
           gh release create "v${version}-build.${GITHUB_RUN_NUMBER}" ../GalsHunterTools.zip \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \

@@ -4,7 +4,7 @@
 
 **Hawks, ammo, aspects and pet autocast, all in one lightweight hunter addon for WoW Forever.**
 
-![Version](https://img.shields.io/badge/version-2.1.2-2ea44f?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.1.3-2ea44f?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)
@@ -26,8 +26,8 @@ Every feature has its own on/off toggle.
 |:---:|---|---|
 | 🦅 | **Hawk counter** | Shows how many Summon Hawk hawks are active, right on the action button. |
 | 🎯 | **Ammo counter** | Shows your remaining ammo, with a soft warning when it's low and a loud, repeating alarm when it's critical. |
-| ⚠️ | **No-aspect warning** | Flashes a large warning until you turn an aspect on. |
-| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default), and reminds you to turn another one on. |
+| ⚠️ | **No-aspect warning** | Flashes a large warning until you turn an aspect on. Quiet after an auto-cancel until your next aspect or fight. |
+| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default), and reminds you to turn another one on (unless the no-aspect warning is off or combat-only). |
 | 🚨 | **Travel aspect alert** | Warns you if Cheetah or Pack is still on as you enter combat. |
 | 🐻 | **Growl / Cower button** | Shows which one your pet has on autocast and swaps them with one click, even in combat. |
 
@@ -128,6 +128,8 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 - **Auto-cancel only works out of combat.** If the game refuses it, you get a reminder to cancel the aspect yourself.
 - **Hidden buffs.** The game hides your buffs from addons while you're in combat. The addon then relies on your last known aspect and your own casts, so it can't tell if you cancel an aspect mid-fight.
 - **Hawk count is timed.** Addons can't read the combat log in WoW Forever, so hawks are counted from your casts and their 18-second duration. A hawk you dismiss early by right-clicking its icon stays in the count until its time is up.
+- **Hawks and `/reload`.** Reloading the UI clears the hawk count, even if your hawks are still out.
+- **Pets called mid-fight.** The game won't let an addon adjust the Growl / Cower button during combat. If you call a different pet in a fight, or change its autocast on the pet bar, use right-click to be sure Growl is on.
 - **Pop-out spell menus.** The hawk count shows only when Summon Hawk sits directly on an action button.
 
 ---

@@ -11,6 +11,7 @@ local levelColors = {
 local display, ammoSlot
 local currentLevel = NORMAL
 local lastCriticalAlarm = 0
+local lastCount
 local ready = false -- inventory data is incomplete for a moment after login and loading screens
 local readyToken = 0
 
@@ -31,8 +32,13 @@ end
 
 local function alarmCritical(count)
     lastCriticalAlarm = GetTime()
-    ns.Alert("loud", count == 0 and "OUT OF AMMO!" or ("AMMO CRITICAL: " .. count),
+    ns.Alert("ammo", "loud", count == 0 and "OUT OF AMMO!" or ("AMMO CRITICAL: " .. count),
         ns.db.ammoSound and ns.db.ammoCriticalTone)
+end
+
+-- Nothing can be done about ammo right now, so new warnings and repeats wait.
+local function isPaused()
+    return UnitIsDeadOrGhost("player") or UnitOnTaxi("player")
 end
 
 local function update()
@@ -40,7 +46,8 @@ local function update()
     display:SetShown(ns.unlocked or (ns.db.ammoEnabled and count ~= nil))
     if not count then
         display.text:SetText("-")
-        currentLevel = NORMAL
+        currentLevel, lastCount = NORMAL, nil
+        ns.ClearAlert("ammo")
         return
     end
 
@@ -49,21 +56,31 @@ local function update()
     display.text:SetTextColor(unpack(levelColors[level]))
     display.icon:SetTexture(GetInventoryItemTexture("player", ammoSlot) or "Interface\\Icons\\INV_Ammo_Arrow_02")
 
-    if not ready or not ns.db.ammoEnabled then return end
-    if level > currentLevel then
+    if not ns.db.ammoEnabled then
+        ns.ClearAlert("ammo")
+        return
+    end
+    if not ready or ns.IsSliderMoving() then return end
+
+    local ranOut = count == 0 and (lastCount or 0) > 0 -- worth a new alarm even if ammo was already critical
+    if level > currentLevel or ranOut then
+        if isPaused() then return end -- the ticker tries again
         if level == CRITICAL then
             alarmCritical(count)
         else
-            ns.Alert("soft", "Ammo low: " .. count, ns.db.ammoSound and ns.db.ammoLowTone)
+            ns.Alert("ammo", "soft", "Ammo low: " .. count, ns.db.ammoSound and ns.db.ammoLowTone)
         end
+    elseif level < currentLevel or (lastCount == 0 and count > 0) then
+        ns.ClearAlert("ammo")
     end
-    currentLevel = level
+    currentLevel, lastCount = level, count
 end
 
-local function repeatCriticalAlarm()
+local function onTick()
+    update()
     local interval = ns.db.ammoRepeat
     if not ready or not ns.db.ammoEnabled or interval <= 0 or currentLevel ~= CRITICAL then return end
-    if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then return end
+    if isPaused() or ns.IsSliderMoving() then return end
     if GetTime() - lastCriticalAlarm < interval then return end
     local count = getAmmoCount()
     if count then alarmCritical(count) end
@@ -101,7 +118,7 @@ local function start()
         end
         update()
     end)
-    C_Timer.NewTicker(1, repeatCriticalAlarm)
+    C_Timer.NewTicker(1, onTick)
 end
 
 function ns.PrintAmmoStatus()

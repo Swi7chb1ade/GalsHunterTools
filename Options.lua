@@ -14,8 +14,8 @@ local function createPage(category, layout)
             function() return ns.db[key] end,
             function(value)
                 ns.db[key] = value
-                ns.ApplyAll()
                 if onChanged then onChanged(value) end
+                ns.ApplyAll()
             end)
     end
 
@@ -36,7 +36,7 @@ local function createPage(category, layout)
         options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
             return tostring(math.floor(value + 0.5))
         end)
-        Settings.CreateSlider(category, addSetting(key, name), options, tooltip)
+        Settings.CreateSlider(category, addSetting(key, name, ns.SliderChanged), options, tooltip)
     end
 
     -- Sound dropdown: picking a sound plays it, and the button replays the current one.
@@ -77,28 +77,28 @@ function ns.CreateOptions()
     ammo.Checkbox("ammoSound", "Play ammo sounds", "Turn off to keep only the on-screen text.")
     ammo.Header("Low warning")
     ammo.Slider("ammoLow", "Warn at", "Soft warning when you have this much ammo or less.", 0, 3000, 50)
-    ammo.Tone("ammoLowTone", "Low ammo sound", "Plays once when you reach the low amount.")
+    ammo.Tone("ammoLowTone", "Low ammo sound", "Plays when you reach the low amount.")
     ammo.Header("Critical alarm")
     ammo.Slider("ammoCritical", "Alarm at", "Loud alarm when you have this much ammo or less. Set it below the low amount.", 0, 1000, 10)
-    ammo.Slider("ammoRepeat", "Repeat every (seconds)", "How often the critical alarm repeats. 0 plays it once. Paused while dead or on a flight path.", 0, 120, 5)
+    ammo.Slider("ammoRepeat", "Repeat every (seconds)", "How often the critical alarm repeats. 0 turns repeats off, but running out still sounds it again. Paused while dead or on a flight path.", 0, 120, 5)
     ammo.Tone("ammoCriticalTone", "Critical ammo sound", "Plays when you reach the critical amount.")
 
     local aspects = createSubpage("Aspects")
     aspects.Header("No aspect active")
-    aspects.Checkbox("aspectEnabled", "Warn when no aspect is active", "Large flashing warning that repeats until you turn an aspect on. Paused while dead, mounted or on a flight path.")
+    aspects.Checkbox("aspectEnabled", "Warn when no aspect is active", "Large flashing warning that repeats until you turn an aspect on. Paused while dead, mounted or on a flight path, and after an automatic Cheetah / Pack cancel until your next aspect or fight.")
     aspects.Checkbox("aspectCombatOnly", "Only warn in combat", "Stays quiet outside combat.")
     aspects.Slider("aspectRepeat", "Repeat every (seconds)", "How often the warning repeats.", 5, 60, 5)
     aspects.Checkbox("aspectSound", "Play a sound", "Turn off to keep only the on-screen text.")
     aspects.Tone("aspectTone", "No aspect sound", "Plays with the no-aspect warning.")
     aspects.Header("Cheetah / Pack")
-    aspects.Checkbox("cancelEnabled", "Auto-cancel Cheetah / Pack", "Out of combat, cancels Aspect of the Cheetah or Pack once Plainsrunning is as fast. If the game refuses, you get a reminder instead.")
+    aspects.Checkbox("cancelEnabled", "Auto-cancel Cheetah / Pack", "Out of combat, cancels Aspect of the Cheetah or Pack once Plainsrunning is as fast. If the game refuses, you get a reminder instead. The reminder to turn another aspect on needs the no-aspect warning on, and not set to combat only.")
     aspects.Slider("cancelStacks", "Cancel at Plainsrunning stacks", "15 stacks (30%) matches Cheetah and Pack. With Pathfinding, use 17 for 1 point or 18 for 2.", 1, 30, 1)
     aspects.Tone("cancelTone", "Cancel reminder sound", "Plays only if the game refuses the automatic cancel.")
     aspects.Checkbox("travelCombatWarn", "Warn if still on in combat", "Loud warning as you enter combat with Cheetah or Pack still active.")
     aspects.Tone("travelTone", "Combat warning sound", "Plays when you enter combat with Cheetah or Pack on.")
 
     local pet = createSubpage("Pet")
-    pet.Checkbox("petEnabled", "Show Growl / Cower button", "Shows which one is on autocast. Left-click swaps them, right-click forces Growl.")
+    pet.Checkbox("petEnabled", "Show Growl / Cower button", "Shows which one is on autocast. Left-click swaps them, right-click forces Growl. Use right-click for a pet you call in the middle of a fight.")
 
     Settings.RegisterAddOnCategory(mainCategory)
 end

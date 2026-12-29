@@ -10,7 +10,7 @@ ns.defaults = {
     ammoCriticalTone = ns.LOUD_COMBO,
     ammoLow = 400,
     ammoCritical = 100,
-    ammoRepeat = 30, -- seconds between critical alarms, 0 = once only
+    ammoRepeat = 30, -- seconds between critical alarms, 0 = no repeats
 
     aspectEnabled = true,
     aspectSound = true,
@@ -36,6 +36,16 @@ end
 -- Forever hands addons "secret" values in some situations; comparing one is an error.
 function ns.IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value)
+end
+
+-- Dragging a slider saves every value it passes, so alarms and the auto-cancel wait until it rests.
+local lastSliderChange
+function ns.SliderChanged()
+    lastSliderChange = GetTime()
+end
+
+function ns.IsSliderMoving()
+    return lastSliderChange ~= nil and GetTime() - lastSliderChange < 1
 end
 
 function ns.ApplyAll()
@@ -124,14 +134,61 @@ end
 ---------------------------------------------------------------------------
 -- Alerts
 ---------------------------------------------------------------------------
+-- Every alert has a source ("ammo", "aspect"...). A source shows one alert at a time, and clears
+-- it once the cause is fixed. Alerts from other sources wait for a loud one to finish.
 local alertFrame
+local alertWidth = 420
 local severities = {
     soft = { size = 22, seconds = 3, color = { 1, 0.82, 0 } },
     loud = { size = 38, seconds = 5, color = { 1, 0.1, 0.1 } },
 }
+local current      -- the alert on screen
+local waiting = {} -- alerts still to show, loud ones first
+
+local function showAlert(alert)
+    local severity = severities[alert.severity]
+    current = alert
+    alertFrame.text:SetFont(STANDARD_TEXT_FONT, severity.size, "THICKOUTLINE")
+    alertFrame.text:SetText(alert.message)
+    alertFrame.text:SetTextColor(unpack(severity.color))
+    alertFrame.endsAt = GetTime() + severity.seconds
+    alertFrame:Show()
+end
+
+local function showNextAlert()
+    local alert = table.remove(waiting, 1)
+    if alert then
+        showAlert(alert)
+    else
+        current = nil
+        alertFrame:Hide()
+    end
+end
+
+local function dropWaiting(source)
+    for i = #waiting, 1, -1 do
+        if waiting[i].source == source then table.remove(waiting, i) end
+    end
+end
+
+local function queueAlert(alert)
+    for i, other in ipairs(waiting) do
+        if other.source == alert.source and other.severity == alert.severity then
+            waiting[i] = alert -- keeps its place in line
+            return
+        end
+    end
+    dropWaiting(alert.source)
+    local position = #waiting + 1
+    if alert.severity == "loud" then
+        position = 1
+        while waiting[position] and waiting[position].severity == "loud" do position = position + 1 end
+    end
+    table.insert(waiting, position, alert)
+end
 
 local function createAlertFrame()
-    local anchor = ns.CreateAnchor("alert", "Warnings", 420, 50, 0, 220)
+    local anchor = ns.CreateAnchor("alert", "Warnings", alertWidth, 96, 0, 220) -- fits two loud lines
     alertFrame = CreateFrame("Frame", nil, UIParent)
     alertFrame:SetFrameStrata("DIALOG") -- the options window is HIGH and would cover "Test warnings"
     alertFrame:SetAllPoints(anchor)
@@ -139,11 +196,13 @@ local function createAlertFrame()
     alertFrame.text = alertFrame:CreateFontString(nil, "OVERLAY")
     alertFrame.text:SetFont(STANDARD_TEXT_FONT, 38, "THICKOUTLINE")
     alertFrame.text:SetPoint("CENTER")
+    alertFrame.text:SetWidth(alertWidth) -- long warnings wrap instead of running off the screen
     alertFrame:SetScript("OnUpdate", function(self)
         local remaining = self.endsAt - GetTime()
         if remaining <= 0 then
-            self:Hide()
-        elseif self.pulse then
+            if waiting[1] then waiting[1].waitedFor = current.source end
+            showNextAlert()
+        elseif current.severity == "loud" then
             self:SetAlpha(0.65 + 0.35 * math.cos(remaining * 10))
         else
             self:SetAlpha(math.min(1, remaining))
@@ -151,31 +210,47 @@ local function createAlertFrame()
     end)
 end
 
--- tone is a key from Sounds.lua, or nil/false for no sound.
-function ns.Alert(severityName, message, tone)
-    local severity = severities[severityName]
-    -- A soft notice never covers up a loud one that is still showing.
-    local blocked = severityName == "soft" and alertFrame:IsShown() and alertFrame.pulse
-    if not blocked then
-        alertFrame.text:SetFont(STANDARD_TEXT_FONT, severity.size, "THICKOUTLINE")
-        alertFrame.text:SetText(message)
-        alertFrame.text:SetTextColor(unpack(severity.color))
-        alertFrame.endsAt = GetTime() + severity.seconds
-        alertFrame.pulse = severityName == "loud"
-        alertFrame.message = message
-        alertFrame:Show()
+-- tone is a key from Sounds.lua, or nil/false for no sound. It plays at once, even if the text has to wait.
+function ns.Alert(source, severity, message, tone)
+    local alert = { source = source, severity = severity, message = message }
+    if not current then
+        showAlert(alert)
+    elseif current.source == source then
+        dropWaiting(source)
+        if current.severity == "loud" and severity == "loud" and #waiting > 0 then
+            -- Update the text but keep the end time, so a repeating alarm can't block the others.
+            -- Once per turn it may stay up a little longer, so new text can be read.
+            alert.extended = current.extended
+            if not alert.extended and alertFrame.endsAt < GetTime() + 2 then
+                alertFrame.endsAt, alert.extended = GetTime() + 2, true
+            end
+            current = alert
+            alertFrame.text:SetText(message)
+        else
+            showAlert(alert)
+        end
+    elseif severity == "loud" and current.severity == "soft" and current.waitedFor ~= source then
+        -- (A soft one that just waited for this source gets its full time first.)
+        queueAlert(current) -- shown again once the loud one is done
+        dropWaiting(source)
+        showAlert(alert)
+    else
+        queueAlert(alert)
     end
     if tone then ns.PlayTone(tone) end
 end
 
-function ns.TestAlerts()
-    ns.Alert("soft", "Soft warning", ns.db.ammoLowTone)
-    C_Timer.After(3.5, function() ns.Alert("loud", "LOUD WARNING", ns.db.ammoCriticalTone) end)
+-- Removes a source's alert early, once its cause is fixed.
+function ns.ClearAlert(source)
+    dropWaiting(source)
+    if current and current.source == source then showNextAlert() end
 end
 
--- Clears a warning early once its cause is fixed.
-function ns.ClearAlert(message)
-    if alertFrame:IsShown() and alertFrame.message == message then alertFrame:Hide() end
+function ns.TestAlerts()
+    ns.Alert("test", "soft", "Soft warning", ns.db.ammoSound and ns.db.ammoLowTone)
+    C_Timer.After(3.5, function()
+        ns.Alert("test", "loud", "LOUD WARNING", ns.db.ammoSound and ns.db.ammoCriticalTone)
+    end)
 end
 
 ---------------------------------------------------------------------------

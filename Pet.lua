@@ -8,8 +8,18 @@ local petSlots = NUM_PET_ACTION_SLOTS or 10
 local forceGrowl = "/petautocastoff " .. COWER .. "\n/petautocaston " .. GROWL
 local forceCower = "/petautocaston " .. COWER -- only for pets without Growl
 -- Flipping both swaps them, and stays correct on repeated clicks in combat,
--- where the button's macro can't be rewritten.
+-- where the addon can't rewrite the button's macro.
 local swapBoth = "/petautocasttoggle " .. GROWL .. "\n/petautocasttoggle " .. COWER
+
+-- Runs inside Blizzard's secure code on every click, so it also works in combat. The first left-click
+-- uses "firstmacro" if there is one, and the rest use "nextmacro".
+local chooseMacro = [[
+    local first = self:GetAttribute("firstmacro")
+    self:SetAttribute("firstmacro", nil)
+    if button == "LeftButton" then
+        self:SetAttribute("*macrotext1", first or self:GetAttribute("nextmacro"))
+    end
+]]
 
 local states = {
     growl = { label = "GROWL", color = { 1, 0.25, 0.2 }, icon = GROWL },
@@ -54,10 +64,12 @@ local function getState()
     return name, { [GROWL] = growlIcon, [COWER] = cowerIcon }, growlOn ~= nil, cowerOn ~= nil
 end
 
-local function getLeftClickMacro(stateName, hasGrowl, hasCower)
+-- Returns the macro for repeated left-clicks, and a different one for the first click if it's needed.
+local function getLeftClickMacros(stateName, hasGrowl, hasCower)
     if hasGrowl and hasCower then
-        -- With both or neither on there is nothing to swap, so the click picks Growl.
-        return (stateName == "growl" or stateName == "cower") and swapBoth or forceGrowl
+        -- With both or neither on there is nothing to swap, so the first click picks Growl.
+        local canSwap = stateName == "growl" or stateName == "cower"
+        return swapBoth, not canSwap and forceGrowl or nil
     end
     -- A pet with only one of them keeps it on.
     if hasGrowl then return forceGrowl end
@@ -75,7 +87,10 @@ local function updateDisplay()
     button.label:SetTextColor(unpack(state.color))
     button.border:SetColorTexture(unpack(state.color))
     if not InCombatLockdown() then
-        button:SetAttribute("macrotext1", getLeftClickMacro(stateName, hasGrowl, hasCower))
+        local nextMacro, firstMacro = getLeftClickMacros(stateName, hasGrowl, hasCower)
+        button:SetAttribute("nextmacro", nextMacro)
+        button:SetAttribute("firstmacro", firstMacro)
+        button:SetAttribute("*macrotext1", firstMacro or nextMacro)
     end
 end
 
@@ -115,12 +130,16 @@ local function createButton()
     button = CreateFrame("Button", "GalsHunterToolsPetButton", UIParent, "SecureActionButtonTemplate")
     button:SetSize(40, 40)
     button:SetPoint("CENTER", anchor, "CENTER")
-    -- The template picks press or release itself, following your "cast on key down" setting.
-    button:RegisterForClicks("AnyUp", "AnyDown")
-    button:SetAttribute("type1", "macro")
-    button:SetAttribute("type2", "macro")
-    button:SetAttribute("macrotext1", swapBoth)
-    button:SetAttribute("macrotext2", forceGrowl)
+    -- Acts on release only, so chooseMacro runs exactly once per click.
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:SetAttribute("useOnKeyDown", false)
+    -- The * makes them work while Shift, Ctrl or Alt is held too.
+    button:SetAttribute("*type1", "macro")
+    button:SetAttribute("*type2", "macro")
+    button:SetAttribute("*macrotext1", swapBoth)
+    button:SetAttribute("*macrotext2", forceGrowl)
+    button:SetAttribute("nextmacro", swapBoth)
+    SecureHandlerWrapScript(button, "OnClick", button, chooseMacro)
 
     button.border = button:CreateTexture(nil, "BACKGROUND")
     button.border:SetPoint("TOPLEFT", -2, 2)

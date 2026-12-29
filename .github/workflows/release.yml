@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# One release at a time, so two quick clicks can't publish the same version twice.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -17,6 +22,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+
+          # The branch picker allows any branch, but players should only get what's on main.
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases are made from main, not ${GITHUB_REF_NAME}."
+            exit 1
+          fi
+
           # A plain clone, because this repo uses the SHA-256 object format.
           gh repo clone "$GITHUB_REPOSITORY" source
           cd source

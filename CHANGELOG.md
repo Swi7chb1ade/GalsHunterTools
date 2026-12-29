@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.1.3
+
+A clean-up release after a full review of the code.
+
+### Fixed
+- Warnings no longer get lost when two happen at once. The second one now waits its turn, so an ammo alarm no longer hides the message that Cheetah or Pack was cancelled.
+- The Growl / Cower button now swaps in combat even if the fight started with both or neither on autocast.
+- The Growl / Cower button now works while you hold Shift, Ctrl or Alt.
+- "OUT OF AMMO!" shows as soon as you run out, instead of waiting for the next repeat of the critical alarm.
+- Ammo and "Cheetah / Pack is still on" warnings disappear as soon as you fix the problem.
+- Dragging a slider no longer sets off alarms or cancels Cheetah or Pack before you settle on a number.
+- Casting an aspect just as a fight starts no longer sets off a false no-aspect alarm.
+- If the game refuses the auto-cancel, you're reminded again the next time Plainsrunning builds up, and cancelling the aspect yourself is no longer reported as the addon's doing.
+- Turning on the no-aspect warning after an auto-cancel now works straight away.
+- `/ght hawk id` only accepts real spell IDs and shows the spell's name. The hawk commands also ignore capital letters and extra spaces.
+- **Test warnings** stays silent when ammo sounds are off.
+- Long warnings wrap onto a second line instead of running off the screen.
+
+### Changed
+- New ammo warnings wait until you've landed or revived, the same as repeats already did.
+- The Growl / Cower button acts when you release the mouse button, whatever your "cast on key down" setting.
+- The README and options explain when the no-aspect warning stays quiet, and what to do with a pet you call mid-fight.
+- Releases can only be made from `main`, one at a time.
+
 ## 2.1.2
 
 Thanks to [Kile-Thomson](https://github.com/Kile-Thomson) for the fixes in this release.

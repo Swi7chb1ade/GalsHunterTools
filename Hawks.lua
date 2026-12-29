@@ -22,6 +22,7 @@ local buttonPrefixes = {
 local activeHawks = {} -- expiry timestamps, oldest first
 local overlays = {}    -- button -> { text = FontString, tracked = bool }
 local debugMode = false
+local rescanQueued = false
 
 local function isHawkSpell(spellId)
     if not spellId or ns.IsSecret(spellId) then return false end
@@ -93,6 +94,7 @@ local function onButtonActionChanged(_, button)
 end
 
 local function rescanButtons()
+    rescanQueued = false
     for button, overlay in pairs(overlays) do
         overlay.tracked = buttonHasHawk(button)
     end
@@ -140,25 +142,41 @@ local function start()
         elseif event == "PLAYER_DEAD" then
             clearHawks()
         else
-            -- Defer so Blizzard's own button updates run first
-            C_Timer.After(0, rescanButtons)
+            -- Defer so Blizzard's own button updates run first; one scan covers a burst of events
+            if not rescanQueued then
+                rescanQueued = true
+                C_Timer.After(0, rescanButtons)
+            end
         end
     end)
 end
 
+-- Returns the ID and spell name, or nil if there is no such spell.
+local function parseSpellId(text)
+    local spellId = tonumber(text)
+    if not spellId or spellId < 1 or spellId > 2147483647 or spellId ~= math.floor(spellId) then return nil end
+    local name = C_Spell.GetSpellName(spellId)
+    if name then return spellId, name end
+end
+
 function ns.HawkCommand(argument)
-    local command, value = strsplit(" ", argument or "", 2)
+    local command, value = strsplit(" ", strtrim(argument or ""), 2)
+    command = command:lower()
+    value = value and strtrim(value)
     if command == "debug" then
         debugMode = not debugMode
         ns.Print("hawk debug " .. (debugMode and "on" or "off"))
     elseif command == "id" then
-        local spellId = tonumber(value)
-        if value and not spellId then
-            ns.Print("'" .. value .. "' isn't a spell ID, so nothing changed.")
-            return
+        local spellId, spellName
+        if value then
+            spellId, spellName = parseSpellId(value)
+            if not spellId then
+                ns.Print("'" .. value .. "' isn't a spell ID, so nothing changed.")
+                return
+            end
         end
         ns.db.hawkSpellId = spellId
-        ns.Print("hawk matching " .. (ns.db.hawkSpellId and ("spell ID " .. ns.db.hawkSpellId .. " (this rank only)") or ("name '" .. hawkSpellName .. "'")))
+        ns.Print("hawk matching " .. (spellId and ("spell ID %d: %s (this rank only)"):format(spellId, spellName) or ("name '" .. hawkSpellName .. "'")))
         rescanButtons()
     elseif command == "test" then
         onHawkSummoned()

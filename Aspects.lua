@@ -15,6 +15,7 @@ for _, name in ipairs(aspectNames) do isAspect[name] = true end
 local noAspectMessage = "NO ASPECT ACTIVE!"
 local graceSeconds = 1.5     -- lets you swap aspects without a false alarm
 local maxCancelAttempts = 3
+local cancelCreditSeconds = 3 -- an aspect that ends this soon after an attempt was cancelled by the addon
 
 -- While the game hides buffs (some fights), these keep their last known values and
 -- currentAspect follows your own casts instead.
@@ -22,11 +23,14 @@ local currentAspect, currentAspectIndex
 local plainsrunningStacks = 0
 local buffsReadable = false
 local aspectKnown = false -- true once buffs have been read or you've cast an aspect
+local castAspect, castAt  -- your latest aspect cast, until the buff itself has been seen
 
 local missingSince, lastMissingAlarm
 local cancelAttempts, lastCancelAttempt = 0, 0
 local cancelBlocked, cancelNoticeShown = false, false
-local autoCancelled = false -- the addon dropped Cheetah/Pack; holds the loud warning until a new aspect or a fight
+local askedToCancel = false -- you were reminded to cancel the aspect that is on now
+local autoCancelled = false -- Cheetah/Pack was dropped by the addon or on its advice, and you were told;
+                            -- holds the loud warning until a new aspect or a fight
 
 ---------------------------------------------------------------------------
 -- Reading buffs
@@ -54,6 +58,23 @@ local function readBuffs()
     return true
 end
 
+-- Reads buffs, or follows your latest cast if they were hidden before its buff could be seen.
+local function refreshBuffs()
+    buffsReadable = readBuffs()
+    if not castAspect then return end
+    if buffsReadable then
+        -- Done once the buff is seen, or if the addon cancelled it straight away.
+        local justCancelled = travelAspects[castAspect] and GetTime() - lastCancelAttempt < 1.5
+        if currentAspect == castAspect or justCancelled then castAspect = nil end
+        return
+    end
+    if GetTime() - castAt < 1.5 then
+        currentAspect, currentAspectIndex = castAspect, nil
+        aspectKnown = true
+    end
+    castAspect = nil
+end
+
 local function knowsAnyAspect()
     for _, name in ipairs(aspectNames) do
         -- Looking a spell up by name only succeeds when it is in your spellbook.
@@ -65,26 +86,43 @@ end
 ---------------------------------------------------------------------------
 -- Cheetah/Pack auto-cancel
 ---------------------------------------------------------------------------
+local function onNoTravelAspect()
+    local byAddon = cancelAttempts > 0 and not cancelBlocked and not cancelNoticeShown
+        and GetTime() - lastCancelAttempt < cancelCreditSeconds
+    -- Dying also removes the aspect, but that isn't the addon's doing.
+    if (byAddon or askedToCancel) and not currentAspect and not UnitIsDeadOrGhost("player")
+        and ns.db.aspectEnabled and not ns.db.aspectCombatOnly then
+        autoCancelled = true
+        ns.Alert("cancelled", "soft", byAddon and "Cheetah / Pack cancelled: turn another aspect on"
+            or "No aspect on: turn another one on")
+    end
+    cancelAttempts, cancelNoticeShown, askedToCancel = 0, false, false
+end
+
 local function tryCancelTravelAspect()
-    if currentAspect then autoCancelled = false end
+    -- Turning the warning off and on again also ends the quiet period.
+    if currentAspect or not ns.db.aspectEnabled or ns.db.aspectCombatOnly then autoCancelled = false end
     if not travelAspects[currentAspect] then
-        -- Dying also removes the aspect, but that isn't the addon's doing.
-        if cancelAttempts > 0 and not currentAspect and not UnitIsDeadOrGhost("player") then
-            autoCancelled = true
-            if ns.db.aspectEnabled and not ns.db.aspectCombatOnly then
-                ns.Alert("soft", "Cheetah / Pack cancelled: turn another aspect on")
-            end
-        end
+        onNoTravelAspect()
+        return
+    end
+    if not ns.db.cancelEnabled then
         cancelAttempts, cancelNoticeShown = 0, false
         return
     end
-    if not ns.db.cancelEnabled or not buffsReadable or InCombatLockdown() then return end
-    if plainsrunningStacks < ns.db.cancelStacks then return end
+    if not buffsReadable or InCombatLockdown() or ns.IsSliderMoving() then return end
+    if plainsrunningStacks < ns.db.cancelStacks then
+        -- Try and remind again on the next build-up, unless a cancel is still on its way.
+        if GetTime() - lastCancelAttempt >= cancelCreditSeconds then
+            cancelAttempts, cancelNoticeShown = 0, false
+        end
+        return
+    end
 
     if cancelBlocked or cancelAttempts >= maxCancelAttempts then
         if not cancelNoticeShown then
-            cancelNoticeShown = true
-            ns.Alert("soft", ("Plainsrunning x%d: cancel %s"):format(plainsrunningStacks, currentAspect), ns.db.cancelTone)
+            cancelNoticeShown, askedToCancel = true, true
+            ns.Alert("cancelReminder", "soft", ("Plainsrunning x%d: cancel %s"):format(plainsrunningStacks, currentAspect), ns.db.cancelTone)
         end
         return
     end
@@ -108,20 +146,30 @@ end
 
 local function checkMissing()
     if not shouldWarnMissing() then
-        if missingSince then ns.ClearAlert(noAspectMessage) end
+        ns.ClearAlert("aspect")
         missingSince, lastMissingAlarm = nil, nil
         return
     end
     local now = GetTime()
     missingSince = missingSince or now
     if now - missingSince < graceSeconds then return end
-    if lastMissingAlarm and now - lastMissingAlarm < ns.db.aspectRepeat then return end
+    if lastMissingAlarm and (ns.IsSliderMoving() or now - lastMissingAlarm < ns.db.aspectRepeat) then return end
     lastMissingAlarm = now
-    ns.Alert("loud", noAspectMessage, ns.db.aspectSound and ns.db.aspectTone)
+    ns.Alert("aspect", "loud", noAspectMessage, ns.db.aspectSound and ns.db.aspectTone)
+end
+
+local function clearSolvedAlerts()
+    local travelling = travelAspects[currentAspect]
+    if not travelling then ns.ClearAlert("travel") end
+    if not travelling or not ns.db.cancelEnabled then ns.ClearAlert("cancelReminder") end
+    if currentAspect or not ns.db.aspectEnabled or ns.db.aspectCombatOnly or UnitIsDeadOrGhost("player") then
+        ns.ClearAlert("cancelled")
+    end
 end
 
 local function update()
-    buffsReadable = readBuffs()
+    refreshBuffs()
+    clearSolvedAlerts()
     tryCancelTravelAspect()
     checkMissing()
 end
@@ -130,10 +178,16 @@ end
 -- Events
 ---------------------------------------------------------------------------
 local function onEnterCombat()
-    autoCancelled = false
-    update()
+    -- A cancel that lands from here on must not hold the no-aspect alarm for the whole fight.
+    autoCancelled, askedToCancel = false, false
+    cancelAttempts, cancelNoticeShown = 0, false
+    ns.ClearAlert("cancelled")
+    ns.ClearAlert("cancelReminder")
+    refreshBuffs()
+    clearSolvedAlerts()
+    checkMissing()
     if ns.db.travelCombatWarn and travelAspects[currentAspect] then
-        ns.Alert("loud", currentAspect:upper() .. " IS STILL ON!", ns.db.travelTone)
+        ns.Alert("travel", "loud", currentAspect:upper() .. " IS STILL ON!", ns.db.travelTone)
     end
 end
 
@@ -152,13 +206,11 @@ local function start()
             onEnterCombat()
         elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
             local _, _, spellId = ...
-            if buffsReadable or not spellId or ns.IsSecret(spellId) then return end
+            if not spellId or ns.IsSecret(spellId) then return end
             local name = C_Spell.GetSpellName(spellId)
-            if isAspect[name] then
-                currentAspect, currentAspectIndex = name, nil
-                aspectKnown = true
-                checkMissing()
-            end
+            if not isAspect[name] then return end
+            castAspect, castAt = name, GetTime()
+            update()
         elseif event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
             local blockedAddon, blockedFunction = ...
             if blockedAddon == addonName and tostring(blockedFunction):find("CancelUnitBuff", 1, true) and not cancelBlocked then
@@ -167,6 +219,7 @@ local function start()
             end
         elseif event == "PLAYER_DEAD" then
             currentAspect, currentAspectIndex, plainsrunningStacks = nil, nil, 0
+            castAspect = nil
             update()
         else
             update()

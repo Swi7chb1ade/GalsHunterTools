@@ -79,7 +79,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 |---|---|
 | **Main page** | Move frames, reset positions, test the warnings |
 | **Hawk** | Show or hide the hawk count |
-| **Ammo** | Low and critical amounts, alarm repeat time, a sound for each |
+| **Ammo** | Low and critical amounts, repeat the low warning when combat starts, alarm repeat time, a sound for each |
 | **Aspects** | No-aspect warning, combat-only mode, auto-cancel stack count, combat alert, sounds |
 | **Pet** | Show or hide the Growl / Cower button |
 
@@ -90,7 +90,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 
 | Setting | Default |
 |---|---|
-| Low ammo warning | 400 |
+| Low ammo warning | 400, once (repeating when combat starts is off) |
 | Critical ammo alarm | 100, repeating every 30 seconds |
 | No-aspect warning | Repeats every 10 seconds, in and out of combat |
 | Auto-cancel Cheetah / Pack | 15 Plainsrunning stacks (set 17 or 18 if you have 1 or 2 points in Pathfinding) |

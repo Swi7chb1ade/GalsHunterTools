@@ -9,6 +9,7 @@ ns.defaults = {
     ammoLowTone = "TELL_MESSAGE", -- sound keys are listed in Sounds.lua
     ammoCriticalTone = ns.LOUD_COMBO,
     ammoLow = 400,
+    ammoLowCombat = false, -- repeat the low warning each time combat starts
     ammoCritical = 100,
     ammoRepeat = 30, -- seconds between critical alarms, 0 = no repeats
 

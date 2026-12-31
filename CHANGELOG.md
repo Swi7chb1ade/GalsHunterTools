@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Repeat when combat starts** on the Ammo page: repeats the low ammo warning every time you enter combat while still low. Off by default.
+
 ## 2.1.3
 
 A clean-up release after a full review of the code.

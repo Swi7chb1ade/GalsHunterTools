@@ -30,6 +30,10 @@ local function getLevel(count)
     return NORMAL
 end
 
+local function warnLow(count)
+    ns.Alert("ammo", "soft", "Ammo low: " .. count, ns.db.ammoSound and ns.db.ammoLowTone)
+end
+
 local function alarmCritical(count)
     lastCriticalAlarm = GetTime()
     ns.Alert("ammo", "loud", count == 0 and "OUT OF AMMO!" or ("AMMO CRITICAL: " .. count),
@@ -68,7 +72,7 @@ local function update()
         if level == CRITICAL then
             alarmCritical(count)
         else
-            ns.Alert("ammo", "soft", "Ammo low: " .. count, ns.db.ammoSound and ns.db.ammoLowTone)
+            warnLow(count)
         end
     elseif level < currentLevel or (lastCount == 0 and count > 0) then
         ns.ClearAlert("ammo")
@@ -84,6 +88,16 @@ local function onTick()
     if GetTime() - lastCriticalAlarm < interval then return end
     local count = getAmmoCount()
     if count then alarmCritical(count) end
+end
+
+local function onCombatStart()
+    local wasLow = currentLevel == LOW -- if not, update() gives any new warning itself
+    update()
+    if not wasLow or currentLevel ~= LOW then return end
+    if not ready or not ns.db.ammoEnabled or not ns.db.ammoLowCombat then return end
+    if isPaused() or ns.IsSliderMoving() then return end
+    local count = getAmmoCount()
+    if count then warnLow(count) end
 end
 
 local function start()
@@ -104,8 +118,13 @@ local function start()
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     frame:RegisterEvent("BAG_UPDATE_DELAYED")
     frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+    frame:RegisterEvent("PLAYER_REGEN_DISABLED")
     frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
     frame:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
+            onCombatStart()
+            return
+        end
         if event == "PLAYER_ENTERING_WORLD" then
             ready = false
             readyToken = readyToken + 1

@@ -35,6 +35,13 @@ local commands = {
     { "/ght help", "List every command in chat" },
 }
 
+-- What each {name} in a warning text turns into.
+local messageHints = {
+    { "count", "{count} becomes the ammo you have left." },
+    { "stacks", "{stacks} becomes your Plainsrunning stacks." },
+    { "aspect", "{aspect} becomes the aspect's name, and {ASPECT} is the name in capitals." },
+}
+
 -- A page of settings: the main category or one of its submenus.
 local function createPage(category, layout)
     local page = {}
@@ -68,6 +75,17 @@ local function createPage(category, layout)
             return tostring(math.floor(value + 0.5))
         end)
         Settings.CreateSlider(category, addSetting(key, name, ns.SliderChanged), options, tooltip)
+    end
+
+    -- Text box for a warning. "preview" has example values for the {names} the text can use.
+    function page.Message(key, name, severity, tooltip, preview)
+        preview = preview or {}
+        for _, hint in ipairs(messageHints) do
+            if preview[hint[1]] then tooltip = tooltip .. "\n" .. hint[2] end
+        end
+        local help = "Press Enter to save it and see how it looks. Leave it blank to go back to the default."
+        layout:AddInitializer(Settings.CreateControlInitializer("GalsHunterToolsMessageControlTemplate",
+            addSetting(key, name), { severity = severity, preview = preview }, tooltip .. "\n\n" .. help))
     end
 
     -- Sound dropdown: picking a sound plays it, and the button replays the current one.
@@ -118,10 +136,13 @@ function ns.CreateOptions()
     ammo.Header("Low warning")
     ammo.Slider("ammoLow", "Warn at", "Soft warning when you have this much ammo or less.", 0, 3000, 50)
     ammo.Checkbox("ammoLowCombat", "Repeat when combat starts", "Repeats the low warning every time you enter combat while your ammo is still low. Once ammo is critical, the critical alarm takes over.")
+    ammo.Message("ammoLowText", "Low ammo message", "soft", "Shown when your ammo is low.", { count = 100 })
     ammo.Tone("ammoLowTone", "Low ammo sound", "Plays with the low ammo warning.")
     ammo.Header("Critical alarm")
     ammo.Slider("ammoCritical", "Alarm at", "Loud alarm when you have this much ammo or less. Set it below the low amount.", 0, 1000, 10)
     ammo.Slider("ammoRepeat", "Repeat every (seconds)", "How often the critical alarm repeats. 0 turns repeats off, but running out still sounds it again. Paused while dead or on a flight path.", 0, 120, 5)
+    ammo.Message("ammoCriticalText", "Critical ammo message", "loud", "Shown when your ammo is critical.", { count = 100 })
+    ammo.Message("ammoOutText", "Out of ammo message", "loud", "Shown when you have no ammo left.")
     ammo.Tone("ammoCriticalTone", "Critical ammo sound", "Plays when you reach the critical amount.")
 
     local aspects = createSubpage("Aspects")
@@ -129,13 +150,18 @@ function ns.CreateOptions()
     aspects.Checkbox("aspectEnabled", "Warn when no aspect is active", "Large flashing warning that repeats until you turn an aspect on. Paused while dead, mounted or on a flight path.")
     aspects.Checkbox("aspectCombatOnly", "Only warn in combat", "Stays quiet outside combat.")
     aspects.Slider("aspectRepeat", "Repeat every (seconds)", "How often the warning repeats.", 5, 60, 5)
+    aspects.Message("aspectText", "No aspect message", "loud", "Shown while no aspect is active.")
     aspects.Checkbox("aspectSound", "Play a sound", "Turn off to keep only the on-screen text.")
     aspects.Tone("aspectTone", "No aspect sound", "Plays with the no-aspect warning.")
     aspects.Header("Cheetah / Pack")
     aspects.Checkbox("cancelEnabled", "Auto-cancel Cheetah / Pack", "Out of combat, cancels Aspect of the Cheetah or Pack once Plainsrunning is as fast. The no-aspect warning then repeats until you turn another aspect on, if it is enabled and not set to combat only. If the game refuses, you get a reminder to cancel it yourself.")
     aspects.Slider("cancelStacks", "Cancel at Plainsrunning stacks", "15 stacks (30%) matches Cheetah and Pack. With Pathfinding, use 17 for 1 point or 18 for 2.", 1, 30, 1)
+    aspects.Message("removedText", "Aspect removed message", "loud", "Shown once after Cheetah or Pack is auto-cancelled. The no-aspect message then takes over.", { aspect = "Aspect of the Pack" })
+    aspects.Message("cancelText", "Cancel reminder message", "soft", "Shown only if the game refuses the automatic cancel.",
+        { stacks = 15, aspect = "Aspect of the Pack" })
     aspects.Tone("cancelTone", "Cancel reminder sound", "Plays only if the game refuses the automatic cancel.")
     aspects.Checkbox("travelCombatWarn", "Warn if still on in combat", "Loud warning as you enter combat with Cheetah or Pack still active.")
+    aspects.Message("travelText", "Combat warning message", "loud", "Shown when you enter combat with Cheetah or Pack on.", { aspect = "Aspect of the Pack" })
     aspects.Tone("travelTone", "Combat warning sound", "Plays when you enter combat with Cheetah or Pack on.")
 
     local pet = createSubpage("Pet")

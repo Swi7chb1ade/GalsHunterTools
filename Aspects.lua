@@ -13,7 +13,6 @@ local plainsrunningName = "Plainsrunning"
 local isAspect = {}
 for _, name in ipairs(aspectNames) do isAspect[name] = true end
 
-local noAspectMessage = "NO ASPECT ACTIVE!"
 local graceSeconds = 1.5     -- lets you swap aspects without a false alarm
 local maxCancelAttempts = 3
 local cancelSettleSeconds = 3 -- how long a cancel may take before a new build-up counts as a fresh start
@@ -29,6 +28,8 @@ local castAspect, castAt  -- your latest aspect cast, until the buff itself has 
 local missingSince, lastMissingAlarm
 local cancelAttempts, lastCancelAttempt = 0, 0
 local cancelBlocked, cancelNoticeShown = false, false
+local cancellingAspect -- the aspect the addon is cancelling, until its buff is gone
+local removedAspect    -- the aspect the addon removed, until the warning has named it
 
 ---------------------------------------------------------------------------
 -- Reading buffs
@@ -102,13 +103,15 @@ local function tryCancelTravelAspect()
     if cancelBlocked or cancelAttempts >= maxCancelAttempts then
         if not cancelNoticeShown then
             cancelNoticeShown = true
-            ns.Alert("cancelReminder", "soft", ("Plainsrunning x%d: cancel %s"):format(plainsrunningStacks, currentAspect), ns.db.cancelTone)
+            local message = ns.FormatMessage(ns.db.cancelText, { stacks = plainsrunningStacks, aspect = currentAspect })
+            ns.Alert("cancelReminder", "soft", message, ns.db.cancelTone)
         end
         return
     end
     if GetTime() - lastCancelAttempt < 1 then return end
     lastCancelAttempt = GetTime()
     cancelAttempts = cancelAttempts + 1
+    cancellingAspect = currentAspect
     CancelUnitBuff("player", currentAspectIndex, "HELPFUL")
 end
 
@@ -123,7 +126,20 @@ local function shouldWarnMissing()
     return knowsAnyAspect()
 end
 
+-- Works out whether the missing aspect was removed by the addon, so the warning can name it.
+local function trackRemovedAspect()
+    if currentAspect then
+        removedAspect = nil
+        if currentAspect ~= cancellingAspect then cancellingAspect = nil end
+    elseif cancellingAspect then
+        -- Gone long after the last attempt means you removed it yourself.
+        if GetTime() - lastCancelAttempt < cancelSettleSeconds then removedAspect = cancellingAspect end
+        cancellingAspect = nil
+    end
+end
+
 local function checkMissing()
+    trackRemovedAspect()
     if not shouldWarnMissing() then
         ns.ClearAlert("aspect")
         missingSince, lastMissingAlarm = nil, nil
@@ -134,7 +150,9 @@ local function checkMissing()
     if now - missingSince < graceSeconds then return end
     if lastMissingAlarm and (ns.IsSliderMoving() or now - lastMissingAlarm < ns.db.aspectRepeat) then return end
     lastMissingAlarm = now
-    ns.Alert("aspect", "loud", noAspectMessage, ns.db.aspectSound and ns.db.aspectTone)
+    local message = removedAspect and ns.FormatMessage(ns.db.removedText, { aspect = removedAspect }) or ns.db.aspectText
+    removedAspect = nil
+    ns.Alert("aspect", "loud", message, ns.db.aspectSound and ns.db.aspectTone)
 end
 
 local function clearSolvedAlerts()
@@ -145,6 +163,7 @@ end
 
 local function update()
     refreshBuffs()
+    ns.ShowAspectOnButton(currentAspect)
     clearSolvedAlerts()
     tryCancelTravelAspect()
     checkMissing()
@@ -160,7 +179,7 @@ local function onEnterCombat()
     clearSolvedAlerts()
     checkMissing()
     if ns.db.travelCombatWarn and travelAspects[currentAspect] then
-        ns.Alert("travel", "loud", currentAspect:upper() .. " IS STILL ON!", ns.db.travelTone)
+        ns.Alert("travel", "loud", ns.FormatMessage(ns.db.travelText, { aspect = currentAspect }), ns.db.travelTone)
     end
 end
 
@@ -188,11 +207,13 @@ local function start()
             local blockedAddon, blockedFunction = ...
             if blockedAddon == addonName and tostring(blockedFunction):find("CancelUnitBuff", 1, true) and not cancelBlocked then
                 cancelBlocked = true
+                cancellingAspect = nil
                 ns.Print("the game refused to let an addon cancel the aspect, so you'll get a reminder instead.")
             end
         elseif event == "PLAYER_DEAD" then
             currentAspect, currentAspectIndex, plainsrunningStacks = nil, nil, 0
             castAspect = nil
+            cancellingAspect, removedAspect = nil, nil -- dying removed it, not the addon
             update()
         else
             update()

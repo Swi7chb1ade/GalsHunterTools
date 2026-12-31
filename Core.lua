@@ -28,6 +28,15 @@ ns.defaults = {
     petEnabled = true,
 
     radialAtCursor = true, -- false = open at the movable "Radial menus" frame
+
+    -- Warning texts. ns.FormatMessage fills in the {names}, and {NAMES} in capitals.
+    ammoLowText = "Ammo low: {count}",
+    ammoCriticalText = "AMMO CRITICAL: {count}",
+    ammoOutText = "OUT OF AMMO!",
+    aspectText = "NO ASPECT ACTIVE!",
+    removedText = "{ASPECT} REMOVED - SET A NEW ASPECT", -- shown once, then aspectText repeats
+    cancelText = "Plainsrunning x{stacks}: cancel {aspect}",
+    travelText = "{ASPECT} IS STILL ON!",
 }
 
 ns.modules = {} -- each module: { Start = fn, Apply = fn }; Apply runs after any setting changes

@@ -4,7 +4,7 @@
 
 **Hawks, ammo, aspects and pet autocast, all in one lightweight hunter addon for WoW Forever.**
 
-![Version](https://img.shields.io/badge/version-2.3.0-2ea44f?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.3.1-2ea44f?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)
@@ -26,14 +26,15 @@ Every feature has its own on/off toggle.
 | 🦅 | **Hawk counter** | Shows how many Summon Hawk hawks are active, right on the action button. |
 | 🎯 | **Ammo counter** | Shows your remaining ammo, with a soft warning when it's low and a loud, repeating alarm when it's critical. |
 | ⚠️ | **No-aspect warning** | Flashes a large warning until you turn an aspect on. |
-| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default), and the no-aspect warning then repeats until you turn another one on. |
+| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default). A warning names the aspect it removed, then the no-aspect warning repeats until you turn another one on. |
 | 🚨 | **Travel aspect alert** | Warns you if Cheetah or Pack is still on as you enter combat. |
 | 🐻 | **Growl / Cower button** | Shows which one your pet has on autocast and swaps them with one click, even in combat. |
-| 🧭 | **Radial menus** | One action button opens a ring with all your aspects, and another opens your pet spells. They work in combat too. |
+| 🧭 | **Radial menus** | One action button opens a ring with all your aspects and shows the icon of the one you have on. Another opens your pet spells. They work in combat too. |
 
 **Also included**
 
 - 🔊 Each warning has its own sound, chosen from 20 options (including silent).
+- ✏️ You can change the text of every on-screen warning.
 - 🖱️ You can move every on-screen frame.
 
 ---
@@ -78,8 +79,8 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 |---|---|
 | **Main page** | Move frames, reset positions, test the warnings, see the version, copy the GitHub link, print the status, list of commands |
 | **Hawk** | Show or hide the hawk count |
-| **Ammo** | Low and critical amounts, repeat the low warning when combat starts, alarm repeat time, a sound for each |
-| **Aspects** | No-aspect warning, combat-only mode, auto-cancel stack count, combat alert, sounds |
+| **Ammo** | Low and critical amounts, repeat the low warning when combat starts, alarm repeat time, a message and sound for each |
+| **Aspects** | No-aspect warning, combat-only mode, auto-cancel stack count, combat alert, messages, sounds |
 | **Pet** | Show or hide the Growl / Cower button |
 | **Radial menus** | Get the action bar buttons, open at the cursor or in a fixed place |
 

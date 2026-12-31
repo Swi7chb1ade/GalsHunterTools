@@ -31,12 +31,13 @@ local function getLevel(count)
 end
 
 local function warnLow(count)
-    ns.Alert("ammo", "soft", "Ammo low: " .. count, ns.db.ammoSound and ns.db.ammoLowTone)
+    ns.Alert("ammo", "soft", ns.FormatMessage(ns.db.ammoLowText, { count = count }), ns.db.ammoSound and ns.db.ammoLowTone)
 end
 
 local function alarmCritical(count)
     lastCriticalAlarm = GetTime()
-    ns.Alert("ammo", "loud", count == 0 and "OUT OF AMMO!" or ("AMMO CRITICAL: " .. count),
+    local message = count == 0 and ns.db.ammoOutText or ns.db.ammoCriticalText
+    ns.Alert("ammo", "loud", ns.FormatMessage(message, { count = count }),
         ns.db.ammoSound and ns.db.ammoCriticalTone)
 end
 

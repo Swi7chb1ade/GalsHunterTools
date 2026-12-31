@@ -7,7 +7,7 @@ local dismissPetName = "Dismiss Pet" -- also dismisses your hawks
 local hawkDuration = 18             -- seconds each hawk lasts
 local maxHawks = 2                  -- max hawks active at once
 
--- Blizzard's keyboard and mouse bars. The console / handheld bars are added in createOverlays.
+-- Blizzard's keyboard and mouse bars. The console / handheld bars are added in ForEachActionButton.
 local buttonPrefixes = {
     "ActionButton",
     "MultiBarBottomLeftButton",
@@ -62,7 +62,7 @@ local function buttonHasHawk(button)
 end
 
 local function addOverlay(button)
-    if not button or overlays[button] then return end
+    if overlays[button] then return end
     -- Holder sits above the cooldown swipe; it is never shown/hidden, only its text changes
     local holder = CreateFrame("Frame", nil, button)
     holder:SetAllPoints(button)
@@ -74,14 +74,18 @@ local function addOverlay(button)
     overlays[button] = { text = text, tracked = false }
 end
 
-local function createOverlays()
+-- Calls the function once for each of Blizzard's action buttons. Also used by the radial menu.
+function ns.ForEachActionButton(callback)
     for _, prefix in ipairs(buttonPrefixes) do
-        for i = 1, 12 do addOverlay(_G[prefix .. i]) end
+        for i = 1, 12 do
+            local button = _G[prefix .. i]
+            if button then callback(button) end
+        end
     end
     -- Both sets of bars always exist, so switching UI mid-session needs nothing extra.
     local pageUnit = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
     for _, bar in pairs(pageUnit and pageUnit.actionBars or {}) do
-        for _, button in ipairs(bar.actionButtons or {}) do addOverlay(button) end
+        for _, button in ipairs(bar.actionButtons or {}) do callback(button) end
     end
 end
 
@@ -115,7 +119,7 @@ local function clearHawks()
 end
 
 local function start()
-    createOverlays()
+    ns.ForEachActionButton(addOverlay)
     rescanButtons()
     EventRegistry:RegisterCallback("ActionButton.OnActionChanged", onButtonActionChanged, ns)
 

@@ -28,6 +28,9 @@ local minRadius = 72   -- leaves room for the spell name in the middle
 local circleTexture = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local fallbackIcon = 134400 -- question mark
 
+local hawkAspectName = "Aspect of the Hawk"
+local hawkAspectId = 13165 -- rank 1, for its icon before you've learned it
+
 local created = false
 local pendingApply = false
 
@@ -165,6 +168,43 @@ local function apply()
     end
 end
 
+---------------------------------------------------------------------------
+-- Aspect button icon
+---------------------------------------------------------------------------
+-- Macros can't be edited in combat, so this changes the picture on the action button, not the macro.
+local shownAspect -- the aspect that is on, or nil for none
+local aspectIcon
+local settingIcon = false
+
+local function holdsAspectMenu(button)
+    local slot = button.action
+    if not slot or slot == 0 or GetActionInfo(slot) ~= "macro" then return false end
+    return C_ActionBar.GetActionText(slot) == menus.aspects.macroName
+end
+
+local function showAspectIcon(button)
+    if settingIcon or not aspectIcon or not holdsAspectMenu(button) then return end
+    settingIcon = true
+    button.icon:SetTexture(aspectIcon)
+    settingIcon = false
+end
+
+local function hookIcon(button)
+    -- The game puts the macro's own icon back whenever it redraws the button.
+    hooksecurefunc(button.icon, "SetTexture", function() showAspectIcon(button) end)
+end
+
+local function refreshAspectIcon()
+    aspectIcon = C_Spell.GetSpellTexture(shownAspect or hawkAspectName) or C_Spell.GetSpellTexture(hawkAspectId)
+    ns.ForEachActionButton(showAspectIcon)
+end
+
+function ns.ShowAspectOnButton(aspect)
+    if aspect == shownAspect then return end
+    shownAspect = aspect
+    refreshAspectIcon()
+end
+
 local function create()
     local anchor = ns.CreateAnchor("radial", "Radial menus", 60, 60, 0, 0)
     for _, info in pairs(menus) do createMenu(info, anchor) end
@@ -177,12 +217,15 @@ local function create()
 end
 
 local function start()
+    ns.ForEachActionButton(hookIcon)
+    refreshAspectIcon()
     if not InCombatLockdown() then create() end
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("SPELLS_CHANGED")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
     frame:SetScript("OnEvent", function(_, event)
         if event == "SPELLS_CHANGED" then
+            refreshAspectIcon()
             apply()
         elseif not created then
             -- Secure buttons can't be set up in combat (e.g. after a /reload mid-fight).

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.1
+
+### Added
+- You can change the text of every on-screen warning on the Ammo and Aspects pages in the options. The default texts are the same as before. Words like `{count}` and `{aspect}` are filled in for you, and pressing Enter shows how the warning will look.
+
+### Changed
+- The aspect menu's action button shows the icon of the aspect you have on, and changes when you swap, even in combat. With no aspect on, it shows Aspect of the Hawk.
+- When Cheetah or Pack is auto-cancelled, the first warning names the aspect that was removed, for example "ASPECT OF THE PACK REMOVED - SET A NEW ASPECT". After that, the normal "NO ASPECT ACTIVE!" warning repeats until you turn an aspect on.
+
 ## 2.3.0
 
 ### Added

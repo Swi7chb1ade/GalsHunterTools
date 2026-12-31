@@ -8,11 +8,10 @@
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)
-[![Controller friendly](https://img.shields.io/badge/controller-friendly-8957e5?style=for-the-badge)](#-controller-steam-deck-and-handheld)
-[![Steam Deck](https://img.shields.io/badge/Steam_Deck-friendly-1a9fff?style=for-the-badge&logo=steamdeck&logoColor=white)](#-controller-steam-deck-and-handheld)
+[![Controller friendly](https://img.shields.io/badge/controller-friendly-8957e5?style=for-the-badge)](#-controller-friendly)
 [![License](https://img.shields.io/badge/license-MIT_+_Commons_Clause-blue?style=for-the-badge)](LICENSE)
 
-[Features](#-features) • [Controller](#-controller-steam-deck-and-handheld) • [Installation](#-installation) • [Options](#%EF%B8%8F-options) • [Commands](#-commands) • [Limitations](#-limitations)
+[Features](#-features) • [Controller](#-controller-friendly) • [Installation](#-installation) • [Options](#%EF%B8%8F-options) • [Commands](#-commands) • [Limitations](#-limitations)
 
 </div>
 
@@ -38,17 +37,16 @@ Every feature has its own on/off toggle.
 
 ---
 
-## 🎮 Controller, Steam Deck and handheld
+## 🎮 Controller friendly
 
-Gal's Hunter Tools supports the game's **console / handheld UI** as well as the keyboard and mouse UI. There's nothing to set up.
+Gal's Hunter Tools works with the game's **controller UI**, whether you play on a PC, laptop or handheld device. There's nothing to set up.
 
-- **Hawk count on the controller bars.** It appears on whichever controller button holds Summon Hawk, and follows the spell when you change action bar pages.
-- **Switch UI at any time.** The count works on both sets of action bars.
-- **Easy to notice on a small screen.** Warnings use large text and sound, and you can move them where they suit your display.
-- **Hands-free warnings.** Ammo and aspect warnings, and the Cheetah / Pack auto-cancel, need no button presses.
+- **Hawk count on the controller bars.** It appears on whichever controller button holds Summon Hawk.
+- **Switch any time.** Swap between the controller UI and the keyboard and mouse UI whenever you like.
+- **Hands-free warnings.** Ammo and aspect warnings need no button presses, and you can move them to suit your screen.
 
 > [!TIP]
-> The Growl / Cower button is an on-screen button, so on a controller or handheld you press it with the cursor, a trackpad or the touchscreen.
+> The Growl / Cower button is on-screen, so with a controller you press it with the cursor, a trackpad or a touchscreen.
 
 ---
 
@@ -140,7 +138,7 @@ Please open an issue and include:
 
 - what you expected and what happened
 - the output of `/ght status`
-- whether you use the keyboard and mouse UI or the console / handheld UI
+- whether you use the keyboard and mouse UI or the controller UI
 
 ---
 

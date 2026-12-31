@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1
+
+### Added
+- The main options page shows the version number and has a **Copy link** button for the GitHub page.
+- A **Print status** button and a list of commands on the main options page.
+- `/ght status` prints the addon version, so bug reports include it.
+
 ## 2.2.0
 
 ### Added

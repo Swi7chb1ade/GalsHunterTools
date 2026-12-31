@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Gal's Hunter Tools
 ## Notes: Hawk counter, ammo alarms, aspect warnings and a Growl/Cower switch.
-## Version: 2.2.0
+## Version: 2.2.1
 ## IconTexture: Interface\Icons\Spell_Nature_RavenForm
 ## SavedVariablesPerCharacter: GalsHunterToolsDB
 

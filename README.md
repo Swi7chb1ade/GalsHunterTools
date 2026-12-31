@@ -4,7 +4,7 @@
 
 **Hawks, ammo, aspects and pet autocast, all in one lightweight hunter addon for WoW Forever.**
 
-![Version](https://img.shields.io/badge/version-2.2.0-2ea44f?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.2.1-2ea44f?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)
@@ -77,7 +77,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 
 | Page | Settings |
 |---|---|
-| **Main page** | Move frames, reset positions, test the warnings |
+| **Main page** | Move frames, reset positions, test the warnings, see the version, copy the GitHub link, print the status, list of commands |
 | **Hawk** | Show or hide the hawk count |
 | **Ammo** | Low and critical amounts, repeat the low warning when combat starts, alarm repeat time, a sound for each |
 | **Aspects** | No-aspect warning, combat-only mode, auto-cancel stack count, combat alert, sounds |
@@ -114,7 +114,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 | `/ght move` | Unlock or lock the frames |
 | `/ght reset` | Reset frame positions |
 | `/ght test` | Show the soft and loud warnings |
-| `/ght status` | Print aspect, ammo and pet status (useful for bug reports) |
+| `/ght status` | Print the version and aspect, ammo and pet status (useful for bug reports) |
 | `/ght hawk test` | Simulate a summoned hawk |
 | `/ght hawk debug` | Print the spell ID of each spell you cast |
 | `/ght hawk id <spellID>` | Track a specific spell ID (one rank only); leave the ID out to go back to matching by name |

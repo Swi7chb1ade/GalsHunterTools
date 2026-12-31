@@ -1,5 +1,5 @@
 -- Core: saved settings, module start-up, on-screen alerts and movable anchors.
-local _, ns = ...
+local addonName, ns = ...
 
 ns.defaults = {
     hawkEnabled = true,
@@ -32,6 +32,18 @@ ns.modules = {} -- each module: { Start = fn, Apply = fn }; Apply runs after any
 
 function ns.Print(message)
     print("|cffffd100Gal's Hunter Tools|r " .. message)
+end
+
+function ns.GetVersion()
+    local getMetadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+    return getMetadata(addonName, "Version") or "unknown"
+end
+
+function ns.PrintStatus()
+    ns.Print("version: " .. ns.GetVersion())
+    ns.PrintAspectStatus()
+    ns.PrintAmmoStatus()
+    ns.PrintPetStatus()
 end
 
 -- Forever hands addons "secret" values in some situations; comparing one is an error.
@@ -300,9 +312,7 @@ SlashCmdList.GALSHUNTERTOOLS = function(msg)
     elseif command == "test" then
         ns.TestAlerts()
     elseif command == "status" then
-        ns.PrintAspectStatus()
-        ns.PrintAmmoStatus()
-        ns.PrintPetStatus()
+        ns.PrintStatus()
     elseif command == "hawk" then
         ns.HawkCommand(argument)
     elseif command == "help" then

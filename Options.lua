@@ -4,6 +4,37 @@ local _, ns = ...
 local mainCategory
 local lastPreview = 0
 
+local GITHUB_URL = "https://github.com/Swi7chb1ade/GalsHunterTools"
+
+-- Addons can't open a web browser, so the link is shown in a box to copy from.
+StaticPopupDialogs.GALSHUNTERTOOLS_LINK = {
+    text = "Press Ctrl+C to copy the link, then paste it into your web browser.",
+    button1 = CLOSE,
+    hasEditBox = true,
+    editBoxWidth = 320,
+    OnShow = function(self)
+        local editBox = self.EditBox or self.editBox -- the name depends on the game version
+        editBox:SetText(GITHUB_URL)
+        editBox:SetFocus()
+        editBox:HighlightText()
+    end,
+    EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+
+-- Shown on the main page. "/ght help" also lists the hawk troubleshooting commands.
+local commands = {
+    { "/ght", "Open these options" },
+    { "/ght move", "Unlock or lock the frames" },
+    { "/ght reset", "Reset frame positions" },
+    { "/ght test", "Show the soft and loud warnings" },
+    { "/ght status", "Print the status for a bug report" },
+    { "/ght help", "List every command in chat" },
+}
+
 -- A page of settings: the main category or one of its submenus.
 local function createPage(category, layout)
     local page = {}
@@ -68,6 +99,15 @@ function ns.CreateOptions()
         "Shows blue boxes you can drag. Click again to lock. Also: /ght move")
     general.Button("Reset positions", "Reset", ns.ResetPositions, "Puts every frame back where it started.")
     general.Button("Test warnings", "Test", ns.TestAlerts, "Shows the low ammo warning, then the critical one.")
+    general.Header("Version " .. ns.GetVersion())
+    general.Button("GitHub page", "Copy link", function() StaticPopup_Show("GALSHUNTERTOOLS_LINK") end,
+        "Downloads, changelog and bug reports. Shows the link so you can copy it.")
+    general.Button("Status for bug reports", "Print status", ns.PrintStatus,
+        "Prints the version and your aspect, ammo and pet status in chat. Include it when you report a bug. Also: /ght status")
+    general.Header("Commands")
+    for _, command in ipairs(commands) do
+        general.Header("|cffffd100" .. command[1] .. "|r  " .. command[2])
+    end
 
     local hawk = createSubpage("Hawk")
     hawk.Checkbox("hawkEnabled", "Show hawk count", "Shows active hawks on your Summon Hawk action button.")

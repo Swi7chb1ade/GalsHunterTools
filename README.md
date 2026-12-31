@@ -4,7 +4,7 @@
 
 **Hawks, ammo, aspects and pet autocast, all in one lightweight hunter addon for WoW Forever.**
 
-![Version](https://img.shields.io/badge/version-2.1.3-2ea44f?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.2.0-2ea44f?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)

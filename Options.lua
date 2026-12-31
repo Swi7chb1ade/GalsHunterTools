@@ -126,13 +126,13 @@ function ns.CreateOptions()
 
     local aspects = createSubpage("Aspects")
     aspects.Header("No aspect active")
-    aspects.Checkbox("aspectEnabled", "Warn when no aspect is active", "Large flashing warning that repeats until you turn an aspect on. Paused while dead, mounted or on a flight path, and after an automatic Cheetah / Pack cancel until your next aspect or fight.")
+    aspects.Checkbox("aspectEnabled", "Warn when no aspect is active", "Large flashing warning that repeats until you turn an aspect on. Paused while dead, mounted or on a flight path.")
     aspects.Checkbox("aspectCombatOnly", "Only warn in combat", "Stays quiet outside combat.")
     aspects.Slider("aspectRepeat", "Repeat every (seconds)", "How often the warning repeats.", 5, 60, 5)
     aspects.Checkbox("aspectSound", "Play a sound", "Turn off to keep only the on-screen text.")
     aspects.Tone("aspectTone", "No aspect sound", "Plays with the no-aspect warning.")
     aspects.Header("Cheetah / Pack")
-    aspects.Checkbox("cancelEnabled", "Auto-cancel Cheetah / Pack", "Out of combat, cancels Aspect of the Cheetah or Pack once Plainsrunning is as fast. If the game refuses, you get a reminder instead. The reminder to turn another aspect on needs the no-aspect warning on, and not set to combat only.")
+    aspects.Checkbox("cancelEnabled", "Auto-cancel Cheetah / Pack", "Out of combat, cancels Aspect of the Cheetah or Pack once Plainsrunning is as fast. The no-aspect warning then repeats until you turn another aspect on, if it is enabled and not set to combat only. If the game refuses, you get a reminder to cancel it yourself.")
     aspects.Slider("cancelStacks", "Cancel at Plainsrunning stacks", "15 stacks (30%) matches Cheetah and Pack. With Pathfinding, use 17 for 1 point or 18 for 2.", 1, 30, 1)
     aspects.Tone("cancelTone", "Cancel reminder sound", "Plays only if the game refuses the automatic cancel.")
     aspects.Checkbox("travelCombatWarn", "Warn if still on in combat", "Loud warning as you enter combat with Cheetah or Pack still active.")
@@ -140,6 +140,13 @@ function ns.CreateOptions()
 
     local pet = createSubpage("Pet")
     pet.Checkbox("petEnabled", "Show Growl / Cower button", "Shows which one is on autocast. Left-click swaps them, right-click forces Growl. Use right-click for a pet you call in the middle of a fight.")
+
+    local radial = createSubpage("Radial menus")
+    radial.Button("Aspect menu", "Get button", function() ns.PickupRadialMacro("aspects") end,
+        "Puts a macro on your cursor. Click an action bar slot to place it. It opens a ring with every aspect you know.")
+    radial.Button("Pet menu", "Get button", function() ns.PickupRadialMacro("pet") end,
+        "Puts a macro on your cursor. Click an action bar slot to place it. It opens a ring with your pet spells: Call, Mend, Revive, Dismiss, Feed, Tame and more.")
+    radial.Checkbox("radialAtCursor", "Open at the mouse cursor", "Turn off to always open the menus in the same place, which suits a controller. Use Move frames on the main page to choose where.")
 
     Settings.RegisterAddOnCategory(mainCategory)
 end

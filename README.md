@@ -4,7 +4,7 @@
 
 **Hawks, ammo, aspects and pet autocast, all in one lightweight hunter addon for WoW Forever.**
 
-![Version](https://img.shields.io/badge/version-2.2.1-2ea44f?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.3.0-2ea44f?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)
@@ -25,10 +25,11 @@ Every feature has its own on/off toggle.
 |:---:|---|---|
 | 🦅 | **Hawk counter** | Shows how many Summon Hawk hawks are active, right on the action button. |
 | 🎯 | **Ammo counter** | Shows your remaining ammo, with a soft warning when it's low and a loud, repeating alarm when it's critical. |
-| ⚠️ | **No-aspect warning** | Flashes a large warning until you turn an aspect on. Quiet after an auto-cancel until your next aspect or fight. |
-| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default), and reminds you to turn another one on (unless the no-aspect warning is off or combat-only). |
+| ⚠️ | **No-aspect warning** | Flashes a large warning until you turn an aspect on. |
+| 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default), and the no-aspect warning then repeats until you turn another one on. |
 | 🚨 | **Travel aspect alert** | Warns you if Cheetah or Pack is still on as you enter combat. |
 | 🐻 | **Growl / Cower button** | Shows which one your pet has on autocast and swaps them with one click, even in combat. |
+| 🧭 | **Radial menus** | One action button opens a ring with all your aspects, and another opens your pet spells. They work in combat too. |
 
 **Also included**
 
@@ -80,6 +81,7 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 | **Ammo** | Low and critical amounts, repeat the low warning when combat starts, alarm repeat time, a sound for each |
 | **Aspects** | No-aspect warning, combat-only mode, auto-cancel stack count, combat alert, sounds |
 | **Pet** | Show or hide the Growl / Cower button |
+| **Radial menus** | Get the action bar buttons, open at the cursor or in a fixed place |
 
 <details>
 <summary><b>Default values</b></summary>
@@ -101,6 +103,16 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 |---|---|
 | **Left-click** | Swaps Growl and Cower |
 | **Right-click** | Turns Growl on and Cower off |
+
+### 🧭 Radial menus
+
+1. Open the **Radial menus** page in the options and click **Get button** for the aspect or pet menu.
+2. Click an action bar slot to place it. It's a normal macro, so you can move it or give it a key like any other button.
+3. Press it to open the ring, then click a spell to cast it. Press it again, or press Escape, to close the ring.
+
+Only spells you've learned are shown. The pet menu has Call Pet, Mend Pet, Revive Pet, Dismiss Pet, Feed Pet, Tame Beast, Beast Lore, Beast Training and Eyes of the Beast.
+
+With a controller, turn off **Open at the mouse cursor** so the ring always opens in the same place. You choose a spell with the cursor, a trackpad or a touchscreen.
 
 ---
 

@@ -1,0 +1,226 @@
+-- Radial menus: one ring with your aspects and one with your pet spells, each opened from one action button.
+-- Everything clickable is a secure button, so the menus also open and cast in combat. A macro on the
+-- action bar opens them ("/click <button name>"), because addons can't add spells of their own.
+local _, ns = ...
+
+-- enUS client names, clockwise from the top. Spells you haven't learned are left out.
+local menus = {
+    aspects = {
+        title = "Aspects",
+        buttonName = "GalsHunterToolsAspectMenu",
+        macroName = "GHT Aspects", -- 16 characters at most
+        spells = ns.aspectNames,
+    },
+    pet = {
+        title = "Pet",
+        buttonName = "GalsHunterToolsPetMenu",
+        macroName = "GHT Pet",
+        spells = {
+            "Call Pet", "Mend Pet", "Revive Pet", "Dismiss Pet", "Feed Pet",
+            "Tame Beast", "Beast Lore", "Beast Training", "Eyes of the Beast",
+        },
+    },
+}
+
+local iconSize = 44
+local iconSpacing = 54 -- between the centers of neighbouring icons
+local minRadius = 72   -- leaves room for the spell name in the middle
+local circleTexture = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local fallbackIcon = 134400 -- question mark
+
+local created = false
+local pendingApply = false
+
+-- These run inside Blizzard's secure code, so they also work in combat.
+local toggleMenu = [[
+    local menu = self:GetFrameRef("menu")
+    if menu:IsShown() then
+        menu:Hide()
+        return
+    end
+    self:GetFrameRef("othermenu"):Hide()
+    menu:ClearAllPoints()
+    if self:GetAttribute("atcursor") then
+        menu:SetPoint("CENTER", "$cursor")
+    else
+        menu:SetPoint("CENTER", self, "CENTER")
+    end
+    menu:Show()
+    menu:SetBindingClick(true, "ESCAPE", self:GetName())
+]]
+local onMenuHidden = [[ self:ClearBindings() ]]
+-- The second value makes closeMenu run after the click, once the spell has been cast.
+local beforeCast = [[ return nil, "cast" ]]
+local closeMenu = [[ owner:Hide() ]]
+
+local function addCircle(parent, layer, inset, r, g, b, a)
+    local circle = parent:CreateTexture(nil, layer)
+    circle:SetPoint("TOPLEFT", inset, -inset)
+    circle:SetPoint("BOTTOMRIGHT", -inset, inset)
+    circle:SetTexture(circleTexture)
+    circle:SetVertexColor(r, g, b, a)
+    return circle
+end
+
+local function showSpell(self)
+    self.border:SetVertexColor(1, 0.82, 0, 1)
+    self.menu.label:SetText(self.spellName)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetSpellByID(self.spellId)
+    GameTooltip:Show()
+end
+
+local function hideSpell(self)
+    self.border:SetVertexColor(0, 0, 0, 1)
+    self.menu.label:SetText(self.menu.title)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+end
+
+local function createSpellButton(menu)
+    local button = CreateFrame("Button", nil, menu, "SecureActionButtonTemplate")
+    button.menu = menu
+    button:SetSize(iconSize, iconSize)
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetAttribute("useOnKeyDown", false)
+    button:SetAttribute("type", "spell")
+    SecureHandlerWrapScript(button, "OnClick", menu, beforeCast, closeMenu)
+
+    button.border = addCircle(button, "BACKGROUND", -2, 0, 0, 0, 1)
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetAllPoints()
+    local mask = button:CreateMaskTexture()
+    mask:SetAllPoints()
+    mask:SetTexture(circleTexture, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    button.icon:AddMaskTexture(mask)
+
+    button:SetScript("OnEnter", showSpell)
+    button:SetScript("OnLeave", hideSpell)
+    button:SetScript("OnHide", hideSpell)
+    return button
+end
+
+local function createMenu(info, anchor)
+    local menu = CreateFrame("Frame", nil, UIParent, "SecureHandlerShowHideTemplate")
+    menu:Hide()
+    menu:SetFrameStrata("DIALOG")
+    menu:SetClampedToScreen(true) -- action bars sit at the edge of the screen
+    menu:SetAttribute("_onhide", onMenuHidden)
+    menu.title = info.title
+    menu.buttons = {}
+    addCircle(menu, "BACKGROUND", 0, 0, 0, 0, 0.55)
+    menu.label = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    menu.label:SetPoint("CENTER")
+    menu.label:SetWidth(2 * minRadius - iconSize - 8)
+    menu.label:SetText(info.title)
+    info.menu = menu
+
+    -- Never shown. The macro clicks it, and its position is where the menu opens when not at the cursor.
+    local opener = CreateFrame("Button", info.buttonName, UIParent, "SecureHandlerClickTemplate")
+    opener:Hide()
+    opener:SetSize(1, 1)
+    opener:SetPoint("CENTER", anchor, "CENTER")
+    opener:RegisterForClicks("LeftButtonUp")
+    opener:SetAttribute("_onclick", toggleMenu)
+    info.opener = opener
+end
+
+-- Puts every learned spell on the ring. Only call this out of combat.
+local function layoutMenu(info)
+    local menu = info.menu
+    local known = {}
+    for _, name in ipairs(info.spells) do
+        -- Looking a spell up by name only succeeds when it is in your spellbook.
+        local spell = C_Spell.GetSpellInfo(name)
+        if spell then table.insert(known, { name = name, id = spell.spellID }) end
+    end
+
+    local radius = math.max(minRadius, #known * iconSpacing / (2 * math.pi))
+    local size = 2 * radius + iconSize + 16
+    menu:SetSize(size, size)
+    menu.label:SetText(#known > 0 and info.title or "Nothing learned yet")
+    for i, spell in ipairs(known) do
+        local button = menu.buttons[i] or createSpellButton(menu)
+        menu.buttons[i] = button
+        button.spellName, button.spellId = spell.name, spell.id
+        button.icon:SetTexture(C_Spell.GetSpellTexture(spell.id) or fallbackIcon)
+        button:SetAttribute("spell", spell.name) -- by name, so it casts your highest rank
+        local angle = 2 * math.pi * (i - 1) / #known
+        button:ClearAllPoints()
+        button:SetPoint("CENTER", menu, "CENTER", radius * math.sin(angle), radius * math.cos(angle))
+        button:Show()
+    end
+    for i = #known + 1, #menu.buttons do menu.buttons[i]:Hide() end
+end
+
+local function apply()
+    if not created then return end -- logged in during combat; see start()
+    if InCombatLockdown() then
+        pendingApply = true
+        return
+    end
+    pendingApply = false
+    for _, info in pairs(menus) do
+        info.opener:SetAttribute("atcursor", ns.db.radialAtCursor)
+        layoutMenu(info)
+    end
+end
+
+local function create()
+    local anchor = ns.CreateAnchor("radial", "Radial menus", 60, 60, 0, 0)
+    for _, info in pairs(menus) do createMenu(info, anchor) end
+    local aspects, pet = menus.aspects, menus.pet
+    SecureHandlerSetFrameRef(aspects.opener, "menu", aspects.menu)
+    SecureHandlerSetFrameRef(aspects.opener, "othermenu", pet.menu)
+    SecureHandlerSetFrameRef(pet.opener, "menu", pet.menu)
+    SecureHandlerSetFrameRef(pet.opener, "othermenu", aspects.menu)
+    created = true
+end
+
+local function start()
+    if not InCombatLockdown() then create() end
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("SPELLS_CHANGED")
+    frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    frame:SetScript("OnEvent", function(_, event)
+        if event == "SPELLS_CHANGED" then
+            apply()
+        elseif not created then
+            -- Secure buttons can't be set up in combat (e.g. after a /reload mid-fight).
+            create()
+            apply()
+        elseif pendingApply then
+            apply()
+        end
+    end)
+end
+
+-- Puts a macro that opens the menu on the cursor, ready to drop on an action bar.
+function ns.PickupRadialMacro(key)
+    if InCombatLockdown() then
+        ns.Print("macros can't be placed in combat.")
+        return
+    end
+    local info = menus[key]
+    local index = GetMacroIndexByName(info.macroName)
+    if not index or index == 0 then
+        local icon = fallbackIcon
+        for _, name in ipairs(info.spells) do
+            if C_Spell.GetSpellInfo(name) then
+                icon = C_Spell.GetSpellTexture(name) or icon
+                break
+            end
+        end
+        -- true: a character macro. Fails if all of those are in use.
+        local ok, newIndex = pcall(CreateMacro, info.macroName, icon, "/click " .. info.buttonName, true)
+        if not ok or not newIndex then
+            ns.Print("couldn't make the macro. Your character macros may be full: delete one in /macro and try again.")
+            return
+        end
+        index = newIndex
+    end
+    PickupMacro(index)
+    ns.Print(("click an action bar slot to place the %s menu. It's also in /macro as \"%s\"."):format(
+        info.title:lower(), info.macroName))
+end
+
+table.insert(ns.modules, { Start = start, Apply = apply })

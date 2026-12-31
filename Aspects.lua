@@ -6,6 +6,7 @@ local aspectNames = {
     "Aspect of the Hawk", "Aspect of the Monkey", "Aspect of the Cheetah", "Aspect of the Pack",
     "Aspect of the Beast", "Aspect of the Wild", "Aspect of the Viper", "Aspect of the Dragonhawk",
 }
+ns.aspectNames = aspectNames -- also used by the radial menu
 local travelAspects = { ["Aspect of the Cheetah"] = true, ["Aspect of the Pack"] = true }
 local plainsrunningName = "Plainsrunning"
 
@@ -15,7 +16,7 @@ for _, name in ipairs(aspectNames) do isAspect[name] = true end
 local noAspectMessage = "NO ASPECT ACTIVE!"
 local graceSeconds = 1.5     -- lets you swap aspects without a false alarm
 local maxCancelAttempts = 3
-local cancelCreditSeconds = 3 -- an aspect that ends this soon after an attempt was cancelled by the addon
+local cancelSettleSeconds = 3 -- how long a cancel may take before a new build-up counts as a fresh start
 
 -- While the game hides buffs (some fights), these keep their last known values and
 -- currentAspect follows your own casts instead.
@@ -28,9 +29,6 @@ local castAspect, castAt  -- your latest aspect cast, until the buff itself has 
 local missingSince, lastMissingAlarm
 local cancelAttempts, lastCancelAttempt = 0, 0
 local cancelBlocked, cancelNoticeShown = false, false
-local askedToCancel = false -- you were reminded to cancel the aspect that is on now
-local autoCancelled = false -- Cheetah/Pack was dropped by the addon or on its advice, and you were told;
-                            -- holds the loud warning until a new aspect or a fight
 
 ---------------------------------------------------------------------------
 -- Reading buffs
@@ -86,34 +84,16 @@ end
 ---------------------------------------------------------------------------
 -- Cheetah/Pack auto-cancel
 ---------------------------------------------------------------------------
-local function onNoTravelAspect()
-    local byAddon = cancelAttempts > 0 and not cancelBlocked and not cancelNoticeShown
-        and GetTime() - lastCancelAttempt < cancelCreditSeconds
-    -- Dying also removes the aspect, but that isn't the addon's doing.
-    if (byAddon or askedToCancel) and not currentAspect and not UnitIsDeadOrGhost("player")
-        and ns.db.aspectEnabled and not ns.db.aspectCombatOnly then
-        autoCancelled = true
-        ns.Alert("cancelled", "soft", byAddon and "Cheetah / Pack cancelled: turn another aspect on"
-            or "No aspect on: turn another one on")
-    end
-    cancelAttempts, cancelNoticeShown, askedToCancel = 0, false, false
-end
-
 local function tryCancelTravelAspect()
-    -- Turning the warning off and on again also ends the quiet period.
-    if currentAspect or not ns.db.aspectEnabled or ns.db.aspectCombatOnly then autoCancelled = false end
-    if not travelAspects[currentAspect] then
-        onNoTravelAspect()
-        return
-    end
-    if not ns.db.cancelEnabled then
+    -- Once the aspect is gone, the normal "no aspect" warning takes over.
+    if not travelAspects[currentAspect] or not ns.db.cancelEnabled then
         cancelAttempts, cancelNoticeShown = 0, false
         return
     end
     if not buffsReadable or InCombatLockdown() or ns.IsSliderMoving() then return end
     if plainsrunningStacks < ns.db.cancelStacks then
         -- Try and remind again on the next build-up, unless a cancel is still on its way.
-        if GetTime() - lastCancelAttempt >= cancelCreditSeconds then
+        if GetTime() - lastCancelAttempt >= cancelSettleSeconds then
             cancelAttempts, cancelNoticeShown = 0, false
         end
         return
@@ -121,7 +101,7 @@ local function tryCancelTravelAspect()
 
     if cancelBlocked or cancelAttempts >= maxCancelAttempts then
         if not cancelNoticeShown then
-            cancelNoticeShown, askedToCancel = true, true
+            cancelNoticeShown = true
             ns.Alert("cancelReminder", "soft", ("Plainsrunning x%d: cancel %s"):format(plainsrunningStacks, currentAspect), ns.db.cancelTone)
         end
         return
@@ -140,7 +120,6 @@ local function shouldWarnMissing()
     if not ns.db.aspectEnabled or not aspectKnown or currentAspect then return false end
     if ns.db.aspectCombatOnly and not InCombatLockdown() then return false end
     if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") or IsMounted() then return false end
-    if autoCancelled then return false end
     return knowsAnyAspect()
 end
 
@@ -162,9 +141,6 @@ local function clearSolvedAlerts()
     local travelling = travelAspects[currentAspect]
     if not travelling then ns.ClearAlert("travel") end
     if not travelling or not ns.db.cancelEnabled then ns.ClearAlert("cancelReminder") end
-    if currentAspect or not ns.db.aspectEnabled or ns.db.aspectCombatOnly or UnitIsDeadOrGhost("player") then
-        ns.ClearAlert("cancelled")
-    end
 end
 
 local function update()
@@ -178,10 +154,7 @@ end
 -- Events
 ---------------------------------------------------------------------------
 local function onEnterCombat()
-    -- A cancel that lands from here on must not hold the no-aspect alarm for the whole fight.
-    autoCancelled, askedToCancel = false, false
     cancelAttempts, cancelNoticeShown = 0, false
-    ns.ClearAlert("cancelled")
     ns.ClearAlert("cancelReminder")
     refreshBuffs()
     clearSolvedAlerts()

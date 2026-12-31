@@ -26,6 +26,8 @@ ns.defaults = {
     travelTone = ns.LOUD_COMBO,
 
     petEnabled = true,
+
+    radialAtCursor = true, -- false = open at the movable "Radial menus" frame
 }
 
 ns.modules = {} -- each module: { Start = fn, Apply = fn }; Apply runs after any setting changes

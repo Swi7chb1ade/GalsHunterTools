@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+### Added
+- **Radial menus:** one action button opens a ring with all your aspects, and another opens your pet spells (Call, Mend, Revive, Dismiss, Feed, Tame and more). Get the buttons on the new Radial menus page in the options.
+
+### Fixed
+- After Cheetah or Pack is auto-cancelled, the normal no-aspect warning sounds and repeats until you turn an aspect on. Since 2.1.2 you only got one small reminder.
+
 ## 2.2.1
 
 ### Added

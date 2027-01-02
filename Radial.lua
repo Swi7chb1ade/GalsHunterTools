@@ -79,6 +79,25 @@ local function hideSpell(self)
     if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
 end
 
+-- Greys out a spell you don't have the mana for. Only the picture changes, so this is fine in combat.
+local function showAffordable(button)
+    -- By name, like the cast itself, so it's the cost of your highest rank.
+    local _, notEnoughMana = C_Spell.IsSpellUsable(button.spellName)
+    button.icon:SetDesaturated(notEnoughMana)
+    local brightness = notEnoughMana and 0.4 or 1
+    button.icon:SetVertexColor(brightness, brightness, brightness)
+end
+
+local function refreshAffordable()
+    for _, info in pairs(menus) do
+        if info.menu and info.menu:IsShown() then
+            for _, button in ipairs(info.menu.buttons) do
+                if button:IsShown() then showAffordable(button) end
+            end
+        end
+    end
+end
+
 local function createSpellButton(menu)
     local button = CreateFrame("Button", nil, menu, "SecureActionButtonTemplate")
     button.menu = menu
@@ -98,6 +117,7 @@ local function createSpellButton(menu)
 
     button:SetScript("OnEnter", showSpell)
     button:SetScript("OnLeave", hideSpell)
+    button:SetScript("OnShow", showAffordable)
     button:SetScript("OnHide", hideSpell)
     return button
 end
@@ -151,6 +171,7 @@ local function layoutMenu(info)
         button:ClearAllPoints()
         button:SetPoint("CENTER", menu, "CENTER", radius * math.sin(angle), radius * math.cos(angle))
         button:Show()
+        showAffordable(button)
     end
     for i = #known + 1, #menu.buttons do menu.buttons[i]:Hide() end
 end
@@ -223,10 +244,14 @@ local function start()
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("SPELLS_CHANGED")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    frame:RegisterEvent("SPELL_UPDATE_USABLE")
+    frame:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
     frame:SetScript("OnEvent", function(_, event)
         if event == "SPELLS_CHANGED" then
             refreshAspectIcon()
             apply()
+        elseif event == "SPELL_UPDATE_USABLE" or event == "UNIT_POWER_UPDATE" then
+            refreshAffordable()
         elseif not created then
             -- Secure buttons can't be set up in combat (e.g. after a /reload mid-fight).
             create()

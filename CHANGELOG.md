@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.2
+
+### Changed
+- Spells in the radial menus are greyed out while you don't have enough mana to cast them. This updates while the ring is open, even in combat.
+
 ## 2.3.1
 
 ### Added

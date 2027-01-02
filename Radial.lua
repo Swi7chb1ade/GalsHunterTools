@@ -1,4 +1,4 @@
--- Radial menus: one ring with your aspects and one with your pet spells, each opened from one action button.
+-- Radial menus: a ring each for your aspects, pet spells and traps, each opened from one action button.
 -- Everything clickable is a secure button, so the menus also open and cast in combat. A macro on the
 -- action bar opens them ("/click <button name>"), because addons can't add spells of their own.
 local _, ns = ...
@@ -19,6 +19,12 @@ local menus = {
             "Call Pet", "Mend Pet", "Revive Pet", "Dismiss Pet", "Feed Pet",
             "Tame Beast", "Beast Lore", "Beast Training", "Eyes of the Beast",
         },
+    },
+    traps = {
+        title = "Traps",
+        buttonName = "GalsHunterToolsTrapMenu",
+        macroName = "GHT Traps",
+        spells = { "Freezing Trap", "Frost Trap", "Immolation Trap", "Explosive Trap" },
     },
 }
 
@@ -41,7 +47,9 @@ local toggleMenu = [[
         menu:Hide()
         return
     end
-    self:GetFrameRef("othermenu"):Hide()
+    for i = 1, self:GetAttribute("othermenus") do
+        self:GetFrameRef("othermenu" .. i):Hide()
+    end
     menu:ClearAllPoints()
     if self:GetAttribute("atcursor") then
         menu:SetPoint("CENTER", "$cursor")
@@ -88,11 +96,27 @@ local function showAffordable(button)
     button.icon:SetVertexColor(brightness, brightness, brightness)
 end
 
-local function refreshAffordable()
+local function showCooldown(button)
+    -- The game hides the numbers from addons in combat, so pass its duration object straight on.
+    -- true: leave out the short global cooldown after every cast.
+    local duration = C_Spell.GetSpellCooldownDuration(button.spellName, true)
+    if duration then
+        button.cooldown:SetCooldownFromDurationObject(duration)
+    else
+        button.cooldown:Clear()
+    end
+end
+
+local function showState(button)
+    showAffordable(button)
+    showCooldown(button)
+end
+
+local function refreshOpenMenu()
     for _, info in pairs(menus) do
         if info.menu and info.menu:IsShown() then
             for _, button in ipairs(info.menu.buttons) do
-                if button:IsShown() then showAffordable(button) end
+                if button:IsShown() then showState(button) end
             end
         end
     end
@@ -115,9 +139,16 @@ local function createSpellButton(menu)
     mask:SetTexture(circleTexture, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     button.icon:AddMaskTexture(mask)
 
+    button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    button.cooldown:SetAllPoints()
+    button.cooldown:SetSwipeTexture(circleTexture, 0, 0, 0, 0.75) -- round, like the icon
+    button.cooldown:SetDrawEdge(false)
+    button.cooldown:SetDrawBling(false)
+    button.cooldown:SetHideCountdownNumbers(false)
+
     button:SetScript("OnEnter", showSpell)
     button:SetScript("OnLeave", hideSpell)
-    button:SetScript("OnShow", showAffordable)
+    button:SetScript("OnShow", showState)
     button:SetScript("OnHide", hideSpell)
     return button
 end
@@ -171,7 +202,7 @@ local function layoutMenu(info)
         button:ClearAllPoints()
         button:SetPoint("CENTER", menu, "CENTER", radius * math.sin(angle), radius * math.cos(angle))
         button:Show()
-        showAffordable(button)
+        showState(button)
     end
     for i = #known + 1, #menu.buttons do menu.buttons[i]:Hide() end
 end
@@ -229,11 +260,18 @@ end
 local function create()
     local anchor = ns.CreateAnchor("radial", "Radial menus", 60, 60, 0, 0)
     for _, info in pairs(menus) do createMenu(info, anchor) end
-    local aspects, pet = menus.aspects, menus.pet
-    SecureHandlerSetFrameRef(aspects.opener, "menu", aspects.menu)
-    SecureHandlerSetFrameRef(aspects.opener, "othermenu", pet.menu)
-    SecureHandlerSetFrameRef(pet.opener, "menu", pet.menu)
-    SecureHandlerSetFrameRef(pet.opener, "othermenu", aspects.menu)
+    for _, info in pairs(menus) do
+        SecureHandlerSetFrameRef(info.opener, "menu", info.menu)
+        -- Opening one menu closes the others.
+        local others = 0
+        for _, other in pairs(menus) do
+            if other ~= info then
+                others = others + 1
+                SecureHandlerSetFrameRef(info.opener, "othermenu" .. others, other.menu)
+            end
+        end
+        info.opener:SetAttribute("othermenus", others)
+    end
     created = true
 end
 
@@ -245,13 +283,15 @@ local function start()
     frame:RegisterEvent("SPELLS_CHANGED")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
     frame:RegisterEvent("SPELL_UPDATE_USABLE")
+    frame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     frame:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
     frame:SetScript("OnEvent", function(_, event)
         if event == "SPELLS_CHANGED" then
             refreshAspectIcon()
             apply()
-        elseif event == "SPELL_UPDATE_USABLE" or event == "UNIT_POWER_UPDATE" then
-            refreshAffordable()
+        elseif event == "SPELL_UPDATE_USABLE" or event == "SPELL_UPDATE_COOLDOWN"
+            or event == "UNIT_POWER_UPDATE" then
+            refreshOpenMenu()
         elseif not created then
             -- Secure buttons can't be set up in combat (e.g. after a /reload mid-fight).
             create()

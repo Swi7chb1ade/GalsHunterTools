@@ -172,6 +172,8 @@ function ns.CreateOptions()
         "Puts a macro on your cursor. Click an action bar slot to place it. It opens a ring with every aspect you know.")
     radial.Button("Pet menu", "Get button", function() ns.PickupRadialMacro("pet") end,
         "Puts a macro on your cursor. Click an action bar slot to place it. It opens a ring with your pet spells: Call, Mend, Revive, Dismiss, Feed, Tame and more.")
+    radial.Button("Trap menu", "Get button", function() ns.PickupRadialMacro("traps") end,
+        "Puts a macro on your cursor. Click an action bar slot to place it. It opens a ring with every trap you know.")
     radial.Checkbox("radialAtCursor", "Open at the mouse cursor", "Turn off to always open the menus in the same place, which suits a controller. Use Move frames on the main page to choose where.")
 
     Settings.RegisterAddOnCategory(mainCategory)

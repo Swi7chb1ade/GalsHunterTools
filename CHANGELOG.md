@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0
+
+### Added
+- **Trap menu:** a third radial menu, with Freezing, Frost, Immolation and Explosive Trap. Get its button on the Radial menus page in the options. Like the other menus, it works in combat and greys out traps you don't have enough mana for.
+- **Cooldowns:** every spell in the radial menus shows its cooldown, with the time left. This updates while the ring is open, even in combat.
+
 ## 2.3.2
 
 ### Changed

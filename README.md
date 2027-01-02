@@ -4,7 +4,7 @@
 
 **Hawks, ammo, aspects and pet autocast, all in one lightweight hunter addon for WoW Forever.**
 
-![Version](https://img.shields.io/badge/version-2.3.2-2ea44f?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.4.0-2ea44f?style=for-the-badge)
 ![WoW Forever](https://img.shields.io/badge/WoW_Forever-1.60.1-f8b700?style=for-the-badge)
 ![Class](https://img.shields.io/badge/class-Hunter-aad372?style=for-the-badge)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=for-the-badge&logo=lua&logoColor=white)
@@ -29,7 +29,7 @@ Every feature has its own on/off toggle.
 | 🐆 | **Cheetah / Pack auto-cancel** | Drops the aspect out of combat once Plainsrunning is just as fast (15 stacks by default). A warning names the aspect it removed, then the no-aspect warning repeats until you turn another one on. |
 | 🚨 | **Travel aspect alert** | Warns you if Cheetah or Pack is still on as you enter combat. |
 | 🐻 | **Growl / Cower button** | Shows which one your pet has on autocast and swaps them with one click, even in combat. |
-| 🧭 | **Radial menus** | One action button opens a ring with all your aspects and shows the icon of the one you have on. Another opens your pet spells. They work in combat too. |
+| 🧭 | **Radial menus** | One action button opens a ring with all your aspects and shows the icon of the one you have on. Others open your pet spells and your traps. They work in combat too. |
 
 **Also included**
 
@@ -107,11 +107,11 @@ Open **Options → AddOns → Gal's Hunter Tools**, or type `/ght`.
 
 ### 🧭 Radial menus
 
-1. Open the **Radial menus** page in the options and click **Get button** for the aspect or pet menu.
+1. Open the **Radial menus** page in the options and click **Get button** for the aspect, pet or trap menu.
 2. Click an action bar slot to place it. It's a normal macro, so you can move it or give it a key like any other button.
-3. Press it to open the ring, then click a spell to cast it. Spells you don't have enough mana for are greyed out. Press it again, or press Escape, to close the ring.
+3. Press it to open the ring, then click a spell to cast it. Spells you don't have enough mana for are greyed out, and spells on cooldown show the time left. Press it again, or press Escape, to close the ring.
 
-Only spells you've learned are shown. The pet menu has Call Pet, Mend Pet, Revive Pet, Dismiss Pet, Feed Pet, Tame Beast, Beast Lore, Beast Training and Eyes of the Beast.
+Only spells you've learned are shown. The pet menu has Call Pet, Mend Pet, Revive Pet, Dismiss Pet, Feed Pet, Tame Beast, Beast Lore, Beast Training and Eyes of the Beast. The trap menu has Freezing Trap, Frost Trap, Immolation Trap and Explosive Trap.
 
 With a controller, turn off **Open at the mouse cursor** so the ring always opens in the same place. You choose a spell with the cursor, a trackpad or a touchscreen.
 
